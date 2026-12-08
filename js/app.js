@@ -324,12 +324,24 @@ function closeSheets() {
 
 // ---------- menu, settings, sync ----------
 
-function applyNight(on) {
-  document.documentElement.classList.toggle('night', on);
-  $('night-toggle').setAttribute('aria-checked', String(on));
-  $('theme-color').content = on ? '#0B1626' : '#1B3A5C';
-  try { localStorage.night = on ? '1' : '0'; } catch (e) { /* private mode */ }
+// Theme: Day, Night or System (follows the phone's own light/dark setting, live).
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function savedTheme() {
+  try {
+    if (['day', 'night', 'system'].includes(localStorage.theme)) return localStorage.theme;
+    if (localStorage.night === '1') return 'night';   // the old Night mode switch
+    if (localStorage.night === '0') return 'day';
+  } catch (e) { /* private mode */ }
+  return 'system';
 }
+function applyTheme(t) {
+  const on = t === 'night' || (t === 'system' && darkQuery.matches);
+  document.documentElement.classList.toggle('night', on);
+  document.querySelectorAll('#theme-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+  $('theme-color').content = on ? '#0B1626' : '#1B3A5C';
+  try { localStorage.theme = t; } catch (e) { /* private mode */ }
+}
+darkQuery.addEventListener('change', () => { if (savedTheme() === 'system') applyTheme('system'); });
 
 async function applySize(i) {
   i = Math.max(0, Math.min(SIZES.length - 1, i));
@@ -437,7 +449,7 @@ function wire() {
     closeSheets();
     history.go(-depth);
   });
-  $('night-toggle').addEventListener('click', () => applyNight(!document.documentElement.classList.contains('night')));
+  $('theme-seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) applyTheme(b.dataset.theme); });
   let size = 1;
   $('size-down').addEventListener('click', async () => { size = await applySize(size - 1); });
   $('size-up').addEventListener('click', async () => { size = await applySize(size + 1); });
@@ -475,7 +487,7 @@ function wire() {
 
 async function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  applyNight(document.documentElement.classList.contains('night'));
+  applyTheme(savedTheme());
   wire();
   showRelease();
   cfg = await db.meta.get('cfg');
