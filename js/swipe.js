@@ -18,7 +18,7 @@ export function swipeToClose(sheet, close, { wide = 1000 } = {}) {
 
   sheet.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || innerWidth >= wide) { d = null; return; } // side panel on a wide screen
-    if (e.target.closest('input, textarea, select, [contenteditable="true"]')) { d = null; return; }
+    if (e.target.closest('input, textarea, select, [contenteditable="true"], [data-noswipe]')) { d = null; return; }
     const t = e.touches[0];
     const box = scroller(e.target);
     d = { x: t.clientX, y: t.clientY, box, on: false, dy: 0, v: 0, lastY: t.clientY, lastT: e.timeStamp };
