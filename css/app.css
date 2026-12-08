@@ -8,6 +8,8 @@
   --accent: var(--orange); --accent-ink: #B34A17; --accent-soft: #F7DDCC;
   --star: var(--orange); --mark: #F7D4BD; --on: var(--cream);
   --bar-bg: var(--navy); --err: #A33A2A; --shade: 27, 58, 92;
+  /* hard drop shadow under cream (white) Shrikhand headings: deep navy, down and to the left */
+  --head-shadow: -2px 2px 0 #08182A;
   --display: Spectral, Georgia, "Times New Roman", serif;
   --disco: Shrikhand, "Cooper Black", Georgia, serif;
   --body: Karla, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -276,3 +278,11 @@ html.night .topic > summary { color: var(--cream); }
 .detail-body .kind { display: inline-block; padding: 3px 11px; border-radius: 10px; background: var(--orange); color: var(--cream); }
 .detail-body h3 { font: 400 1.1rem var(--disco); letter-spacing: 0; text-transform: none; color: var(--orange); }
 @media (min-width: 1000px) { .sheet.detail { border-top: 0; border-left: 3px solid var(--orange); } }
+
+/* Cream (white) Shrikhand headings stand on a hard deep-navy shadow, down and to the left
+   (Harold, 2026-12-08: "dark shadows bottom left of white heading texts, everywhere it's flat"). */
+.sky-line,
+html.night .home .count,
+html.night .topic > summary { text-shadow: var(--head-shadow); }
+html.night .topic > summary span { text-shadow: none; }
+
