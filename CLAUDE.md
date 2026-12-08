@@ -32,6 +32,9 @@ Item ids and kinds (`k`): `D12` doctrine (`d`: n, topic, text, sure, refs, notes
 `A2` answer (`a`: n, asked, text, where), `S113.10` session finding (`f`: s, i, text, where, passage),
 `T:creation` topic (`t`: text). All may have `b` (book number for bare refs), `v` (verse keys
 cited), `nv` (verses cited in notes) and `l` (ids they link to).
+- Sheets close with a swipe down (owner, 2026-12-08): `js/swipe.js` `swipeToClose(sheet, close)`; drag from anywhere
+  while the sheet's list is at the top; past a third of its height or a flick closes it, else it springs back.
+  Put `data-noswipe` on anything inside a sheet that needs vertical drags of its own.
 
 ## Layout
 - `js/search.js`: words, stems, refs, prepare (links both ways, idf), ask (score, spread, group).
