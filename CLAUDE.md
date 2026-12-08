@@ -7,7 +7,7 @@ Harold's app for asking what Berean has learned (a PWA, like `harold-rss/notes-a
 ## Rules
 - **Clever code first, AI second** (Harold, 2026-12-08). Use a model only where code
   genuinely can't do the job, and make that case to Harold before adding one.
-- Read only: the app never writes to `harold-rss/Berean` and nothing in it reaches Berean.
+- Read only: nothing in the app or its data repo writes to `harold-rss/Berean` or reaches Berean.
 - Plain HTML/CSS/ES modules, no build step and no dependencies. Keep it that way.
 - Harold is learning: explain changes in plain language. Times are UTC+2.
 - Personal repo: Claude may merge its own branches into `main`.
@@ -19,8 +19,9 @@ Harold's app for asking what Berean has learned (a PWA, like `harold-rss/notes-a
   CSS variables at the top of `css/app.css`. Orange is never body text on cream (contrast).
 
 ## Data
-The index comes from `scripts/build_app_index.py` in the private Berean repo, published by
-its `app-index` workflow on the `app-data` branch as `index.json`. Change both together.
+The index comes from `scripts/build_app_index.py` in the private repo `harold-rss/Berean-App-Data`,
+which reads Berean's repo read-only; its `build` workflow commits `index.json` there.
+Change both together. **Never add anything to `harold-rss/Berean` for the app** (Harold, 2026-12-08).
 
 `{format: 1, commit, lightfoot, books: [[num, name, abbr]], items: {id: item}, verses: {"Gen 1:4": [bsb, lightfoot|null]}}`
 

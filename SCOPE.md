@@ -21,20 +21,22 @@ the whole cluster shows, not single hits.
 1. **Clever code first, AI second.** Builders solve with code; a model is added only
    where code genuinely cannot do the job, and the case is made first.
 2. **Read only.** The app never writes to Berean's repo, and nothing in it reaches Berean.
-3. **Berean's rules hold.** The index is built from his files by a builder script in his
-   repo; it copies his words and the verse text, and adds no reading of its own.
+3. **Berean stays clean and pure** (Harold, 2026-12-08). Nothing is added to Berean's
+   repo for the app: no scripts, workflows, branches or rule changes. The index is built
+   outside it, from a read-only copy, and copies his words and the verse text with no
+   reading of its own.
 4. **Private text stays private.** This repo is public: no notes, verses or tokens here.
-   The index lives on the private repo's `app-data` branch and is read with your token.
+   The index lives in the private repo `harold-rss/Berean-App-Data`, read with your token.
 5. Free tools only (no paid services).
 
 ## How it works
 
-- `scripts/build_app_index.py` in `harold-rss/Berean` writes `app/index.json`: his
+- `scripts/build_app_index.py` in `harold-rss/Berean-App-Data` writes `index.json`: his
   doctrines, topics, reasoning, open/carried/answered questions, answers and session
   findings, their links, and the text of every verse they cite (Lightfoot where built,
   BSB otherwise).
-- The `app-index` workflow there rebuilds it on every push to `main` and publishes it
-  alone on the `app-data` branch.
+- Its `build` workflow reads Berean's repo read-only every 3 hours (or on demand) and
+  commits `index.json` there when it changed.
 - The app's Update syncs that one file (only when it changed) and keeps it on the device.
 - Search (`js/search.js`): the word rules of Berean's `scripts/answers_near.py` plus a
   light stem, rare words weighted most, then one step of spreading along the links.

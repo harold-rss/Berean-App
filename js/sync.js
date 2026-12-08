@@ -1,12 +1,11 @@
-// Sync: read index.json from the Berean repo's app-data branch (the app-index
-// workflow writes it there from his files on every push) and keep it on this
-// device. Downloaded only when its git fingerprint (sha) changed. Read-only:
+// Sync: read index.json from the private repo Berean-App-Data (its workflow
+// builds it from a read-only copy of Berean's repo) and keep it on this device. Downloaded only when its git fingerprint (sha) changed. Read-only:
 // nothing is ever written to the repo.
 
 import { db } from './db.js';
 
 const FILE = 'index.json';
-const BRANCH = 'app-data';
+const BRANCH = 'main';
 
 function api(path, { token, apiBase }) {
   const base = (apiBase || 'https://api.github.com').replace(/\/$/, '');
@@ -21,7 +20,7 @@ function api(path, { token, apiBase }) {
     if (res.ok) return res.json();
     const err = new Error(
       res.status === 401 ? 'The token was not accepted.'
-        : res.status === 404 ? 'Index not found: check the repository, the token, and that the app-index workflow has run.'
+        : res.status === 404 ? 'Index not found: check the repository, the token, and that the build workflow has run.'
           : res.status === 403 ? 'GitHub refused (rate limit or token permissions).'
             : `GitHub error ${res.status}.`);
     err.status = res.status;

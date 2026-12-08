@@ -9,7 +9,7 @@ import { prepare, ask, words, stem } from './search.js';
 import { RELEASE } from './version.js';
 
 const $ = (id) => document.getElementById(id);
-const DEFAULT_REPO = 'harold-rss/Berean';
+const DEFAULT_REPO = 'harold-rss/Berean-App-Data';
 const SIZES = [0.94, 1.0, 1.08, 1.18, 1.3];
 
 let cfg = null;      // {repo, token}
