@@ -226,6 +226,7 @@ function show(view) {
   for (const v of ['ask', 'lib', 'setup']) $(v).classList.toggle('hidden', v !== view);
   $('bar').classList.toggle('hidden', view === 'setup');
   $('lib-btn').classList.toggle('on', view === 'lib');
+  document.body.classList.toggle('on-ask', view === 'ask');
   if (view === 'lib') renderLib();
 }
 
