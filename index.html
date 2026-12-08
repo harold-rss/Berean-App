@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5EFE6" id="theme-color">
+  <script>try { if (localStorage.night === '1') document.documentElement.classList.add('night'); } catch (e) {}</script>
+  <title>Berean</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Top bar -->
+  <header id="bar" class="bar hidden">
+    <button id="home-btn" class="brand" aria-label="Ask">
+      <svg viewBox="0 0 24 24" class="star"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
+      <span>Berean</span>
+    </button>
+    <button id="lib-btn" class="icon-btn" aria-label="Library">
+      <svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.8 1 -4 15.2-3.8-1z"/></svg>
+    </button>
+    <button id="menu-btn" class="icon-btn" aria-label="Menu">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </header>
+
+  <!-- Ask -->
+  <main id="ask" class="page hidden">
+    <form id="ask-form" class="ask-form" autocomplete="off">
+      <textarea id="ask-in" rows="1" placeholder="Ask what Berean has learned" enterkeyhint="search" aria-label="Your question"></textarea>
+      <button class="go" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div id="home" class="home"></div>
+    <div id="results" class="results"></div>
+  </main>
+
+  <!-- Library -->
+  <main id="lib" class="page hidden">
+    <nav id="lib-tabs" class="tabs">
+      <button data-tab="d" class="on">Doctrines</button>
+      <button data-tab="r">Reasoning</button>
+      <button data-tab="q">Questions</button>
+      <button data-tab="a">Answers</button>
+    </nav>
+    <div id="lib-body"></div>
+  </main>
+
+  <!-- First run / connection -->
+  <main id="setup" class="page setup hidden">
+    <div class="eyebrow">Berean</div>
+    <h1>Connect</h1>
+    <p class="soft">Berean's notes are read from his private repository with a read-only token and kept on this device, so the app works offline. Nothing is ever written back.</p>
+    <label>Repository<input id="repo-in" autocomplete="off" spellcheck="false"></label>
+    <label>Token<input id="token-in" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_..."></label>
+    <button id="connect-btn" class="primary">Connect and sync</button>
+    <button id="setup-cancel" class="plain hidden">Cancel</button>
+    <p id="setup-msg" class="msg"></p>
+  </main>
+
+  <!-- Sheets: a bottom sheet on a phone, a side panel on a wide screen -->
+  <div id="scrim" class="scrim hidden"></div>
+  <section id="detail" class="sheet detail hidden" aria-label="Detail">
+    <div class="grip"></div>
+    <button id="detail-close" class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="detail-body" class="detail-body"></div>
+  </section>
+
+  <section id="menu-sheet" class="sheet menu hidden" aria-label="Menu">
+    <div class="grip"></div>
+    <div class="row">
+      <span>Night mode</span>
+      <button id="night-toggle" class="switch" role="switch" aria-checked="false"><i></i></button>
+    </div>
+    <div class="row">
+      <span>Text size</span>
+      <span class="sizer"><button id="size-down" aria-label="Smaller">A&minus;</button><button id="size-up" aria-label="Larger">A+</button></span>
+    </div>
+    <button id="menu-sync" class="row link update">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>
+      <span>Update</span>
+      <span id="upd-status" class="upd"><b id="rel-name"></b><span id="rel-at"></span></span>
+    </button>
+    <button id="menu-settings" class="row link">Connection</button>
+    <p id="index-info" class="info"></p>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

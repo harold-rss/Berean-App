@@ -1,0 +1,36 @@
+# CLAUDE.md: Berean-App
+
+Harold's app for asking what Berean has learned (a PWA, like `harold-rss/notes-app` and
+`harold-rss/Lightfoot-Translation-App`). **Read `SCOPE.md` first**: the plan, versions and rules.
+**Public repo: never commit Berean's notes, verse text, tokens or personal data here.**
+
+## Rules
+- **Clever code first, AI second** (Harold, 2026-12-08). Use a model only where code
+  genuinely can't do the job, and make that case to Harold before adding one.
+- Read only: the app never writes to `harold-rss/Berean` and nothing in it reaches Berean.
+- Plain HTML/CSS/ES modules, no build step and no dependencies. Keep it that way.
+- Harold is learning: explain changes in plain language. Times are UTC+2.
+- Personal repo: Claude may merge its own branches into `main`.
+- **Bump `VERSION` in `sw.js` on every change** to app files, and **name every push** in
+  `js/version.js` (`RELEASE = {name, at}`: a short quirky name, about 20 characters, and the
+  time in UTC+2). The menu's Update row shows it.
+- Colours: Berean's Scroll & Sky (navy `#1B3A5C`, burnt orange `#D9622B`, cream `#F5EFE6`)
+  by day, and a night version (deep navy, cream text, softer orange). They live only in the
+  CSS variables at the top of `css/app.css`. Orange is never body text on cream (contrast).
+
+## Data
+The index comes from `scripts/build_app_index.py` in the private Berean repo, published by
+its `app-index` workflow on the `app-data` branch as `index.json`. Change both together.
+
+`{format: 1, commit, lightfoot, books: [[num, name, abbr]], items: {id: item}, verses: {"Gen 1:4": [bsb, lightfoot|null]}}`
+
+Item ids and kinds (`k`): `D12` doctrine (`d`: n, topic, text, sure, refs, notes),
+`R4` reasoning (`r`: n, text, state, refs, notes), `2 Kgs Q19` question (`q`: kind open/carried/answered, text, where),
+`A2` answer (`a`: n, asked, text, where), `S113.10` session finding (`f`: s, i, text, where, passage),
+`T:creation` topic (`t`: text). All may have `b` (book number for bare refs), `v` (verse keys
+cited), `nv` (verses cited in notes) and `l` (ids they link to).
+
+## Layout
+- `js/search.js`: words, stems, refs, prepare (links both ways, idf), ask (score, spread, group).
+- `js/app.js`: views (Ask, Library, Connection), detail sheet, menu, sync, Back via history.
+- `js/sync.js`, `js/db.js`: the index from GitHub into IndexedDB.

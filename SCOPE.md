@@ -1,0 +1,55 @@
+# Berean app: scope
+
+Decided with Harold, 2026-12-08.
+
+## What it is
+
+A place to ask about what Berean has learned. You type a question; the app shows the
+**answer pool** from his own notes: his doctrines, the verses behind them, his answers,
+session findings, reasoning principles and the questions he still holds. Every verse ref,
+doctrine number (D12), principle (R4) and question label (2 Kgs Q19) is a link.
+On a phone links open in a bottom sheet; on a wide screen full verses show inline and
+details open in a side panel.
+
+**Constellations** is the idea behind it: Berean's items are stars, and the links his own
+notes already make (refs, D numbers, Q labels, `Connections:` lines) are the lines between
+them. A question lights the stars nearest it, and the light spreads along those lines, so
+the whole cluster shows, not single hits.
+
+## Rules
+
+1. **Clever code first, AI second.** Builders solve with code; a model is added only
+   where code genuinely cannot do the job, and the case is made first.
+2. **Read only.** The app never writes to Berean's repo, and nothing in it reaches Berean.
+3. **Berean's rules hold.** The index is built from his files by a builder script in his
+   repo; it copies his words and the verse text, and adds no reading of its own.
+4. **Private text stays private.** This repo is public: no notes, verses or tokens here.
+   The index lives on the private repo's `app-data` branch and is read with your token.
+5. Free tools only (no paid services).
+
+## How it works
+
+- `scripts/build_app_index.py` in `harold-rss/Berean` writes `app/index.json`: his
+  doctrines, topics, reasoning, open/carried/answered questions, answers and session
+  findings, their links, and the text of every verse they cite (Lightfoot where built,
+  BSB otherwise).
+- The `app-index` workflow there rebuilds it on every push to `main` and publishes it
+  alone on the `app-data` branch.
+- The app's Update syncs that one file (only when it changed) and keeps it on the device.
+- Search (`js/search.js`): the word rules of Berean's `scripts/answers_near.py` plus a
+  light stem, rare words weighted most, then one step of spreading along the links.
+  Verse refs, D/R numbers and Q labels typed in the question jump straight to them.
+
+## Versions
+
+- **V1 (now):** ask, answer pool, library (doctrines by topic, reasoning, questions,
+  answers), verse and item sheets, day and night Scroll & Sky, offline.
+- **V2: wording misses.** Word matching misses a question worded far from his notes
+  ("murder" against "killer"). First try code: stems, his own word pairs, the Hebrew and
+  Greek words behind the English (the library's word files). Only if that falls short:
+  vectors (a small free on-device model; fingerprints built once by the workflow).
+- **V3: a channel to Berean.** An "Ask Berean" button that files the question in his repo
+  for a real answer in a sim (Claude, under his rules), synced back when answered.
+  Only on Harold's word; answers may never change his doctrine or reasoning.
+- Later ideas: his threads and letters in the library, a star-map view of a cluster,
+  Afrikaans questions.
