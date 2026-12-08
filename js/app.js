@@ -7,6 +7,7 @@ import { db } from './db.js';
 import { sync, loadIndex } from './sync.js';
 import { prepare, ask, words, stem } from './search.js';
 import { RELEASE } from './version.js';
+import { swipeToClose } from './swipe.js';
 
 const $ = (id) => document.getElementById(id);
 const DEFAULT_REPO = 'harold-rss/Berean-App-Data';
@@ -444,6 +445,9 @@ function wire() {
     history.pushState({ sheet: 'menu' }, '');
   });
   $('scrim').addEventListener('click', () => history.back());
+  // Swipe a sheet down to close it: the detail sheet closes whole (like its X), the menu steps back.
+  swipeToClose($('detail'), () => $('detail-close').click());
+  swipeToClose($('menu-sheet'), () => history.back());
   $('detail-close').addEventListener('click', () => {
     const depth = stack.length + 1;
     closeSheets();
