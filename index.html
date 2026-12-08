@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F5EFE6" id="theme-color">
+  <meta name="theme-color" content="#1B3A5C" id="theme-color">
   <script>try { if (localStorage.night === '1') document.documentElement.classList.add('night'); } catch (e) {}</script>
   <title>Berean</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -31,10 +31,13 @@
 
   <!-- Ask -->
   <main id="ask" class="page hidden">
-    <form id="ask-form" class="ask-form" autocomplete="off">
-      <textarea id="ask-in" rows="1" placeholder="Ask what Berean has learned" enterkeyhint="search" aria-label="Your question"></textarea>
-      <button class="go" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </form>
+    <div class="sky">
+      <p id="sky-line" class="sky-line">Ask what Berean has learned</p>
+      <form id="ask-form" class="ask-form" autocomplete="off">
+        <textarea id="ask-in" rows="1" placeholder="Your question, a verse or D12" enterkeyhint="search" aria-label="Your question"></textarea>
+        <button class="go" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+    </div>
     <div id="home" class="home"></div>
     <div id="results" class="results"></div>
   </main>

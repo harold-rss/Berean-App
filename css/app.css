@@ -2,10 +2,12 @@
    Day: cream paper, navy ink, orange accents. Night (html.night): deep navy sky, cream ink,
    a softer orange that reads on navy. Colours live only in these variables. */
 :root {
-  --bg: #F5EFE6; --card: #FBF7F0; --ink: #1B3A5C; --soft: #5D7086; --line: #E2D8C8;
-  --accent: #D9622B; --accent-ink: #B34A17; --accent-soft: #F6DFCF;
-  --star: #D9622B; --mark: #F8D9C2;
-  --bar-bg: rgba(245, 239, 230, .94); --err: #A33A2A; --shade: 27, 58, 92;
+  --bg: #EDF2F8; --card: #FFFFFF; --ink: #1B3A5C; --soft: #5A6E86; --line: #D5DEEA;
+  --accent: #D9622B; --accent-ink: #B8471A; --accent-soft: #FDE4D4;
+  --star: #FF8A4C; --mark: #FFD6BC;
+  --navy: #1B3A5C; --navy-2: #2B5A8C; --sky-ink: #F5EFE6; --blue-soft: #DDE8F5;
+  --glow: linear-gradient(135deg, #FF9A5A 0%, #D9622B 55%, #B8471A 100%);
+  --bar-bg: #1B3A5C; --err: #A33A2A; --shade: 27, 58, 92;
   --display: Spectral, Georgia, "Times New Roman", serif;
   --body: Karla, system-ui, -apple-system, "Segoe UI", sans-serif;
   --fs: 1.08rem;
@@ -13,10 +15,11 @@
   --panel: 460px;
 }
 html.night {
-  --bg: #0F1D2F; --card: #16283E; --ink: #EDE4D3; --soft: #9EADBF; --line: #24384F;
-  --accent: #E8844F; --accent-ink: #F0A176; --accent-soft: #3A2D2A;
-  --star: #F0A176; --mark: #4A3427;
-  --bar-bg: rgba(15, 29, 47, .94); --err: #F0A08F; --shade: 0, 0, 0;
+  --bg: #0B1626; --card: #13243A; --ink: #EDE4D3; --soft: #9EADBF; --line: #22364F;
+  --accent: #F08A52; --accent-ink: #FFA877; --accent-soft: #3B2A24;
+  --star: #FFA877; --mark: #5A3A26;
+  --navy: #0F2340; --navy-2: #1F4672; --sky-ink: #F5EFE6; --blue-soft: #1B3150;
+  --bar-bg: #0F2340; --err: #F0A08F; --shade: 0, 0, 0;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -183,3 +186,81 @@ i.w { font-style: italic; }
   .sheet.menu { left: auto; right: 16px; bottom: auto; top: calc(var(--bar-h) + 8px); width: 380px; border-radius: 16px; }
 }
 @keyframes side { from { transform: translateX(24px); opacity: .6; } }
+
+/* ================= Orange Sky Funk (2026-12-08): lean into navy and orange ================= */
+.bar { background: var(--bar-bg); border-bottom: 0; color: var(--sky-ink); backdrop-filter: none; }
+.brand { color: var(--sky-ink); font-weight: 600; letter-spacing: .01em; }
+.brand .star { fill: var(--star); filter: drop-shadow(0 0 6px rgba(255, 138, 76, .8)); }
+.bar .icon-btn svg { stroke: var(--sky-ink); opacity: .85; }
+.bar .icon-btn:active, .bar .icon-btn.on { background: rgba(255, 255, 255, .14); }
+.bar .icon-btn.on svg { stroke: var(--star); opacity: 1; }
+
+/* the sky: a navy field of small stars with an orange sunrise glow, under the bar */
+.page#ask { padding-top: 0; }
+.sky {
+  position: relative; overflow: hidden;
+  margin: 0 -16px; padding: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 18px) 18px 26px;
+  border-radius: 0 0 32px 32px; color: var(--sky-ink);
+  background:
+    radial-gradient(circle at 85% 115%, rgba(255, 138, 76, .55), transparent 45%),
+    radial-gradient(circle at 10% -10%, rgba(80, 140, 210, .45), transparent 50%),
+    radial-gradient(1.2px 1.2px at 12% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 28% 62%, #ffd9c2, transparent),
+    radial-gradient(1.4px 1.4px at 46% 22%, #fff, transparent),
+    radial-gradient(1px 1px at 63% 48%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 78% 18%, #ffb98f, transparent),
+    radial-gradient(1px 1px at 90% 55%, #fff, transparent),
+    radial-gradient(1px 1px at 36% 85%, #fff, transparent),
+    linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+}
+.sky-line { margin: 0 4px 14px; font: 500 1.55rem/1.2 var(--display); letter-spacing: -.01em; }
+.sky-line::after { content: ""; display: block; width: 54px; height: 4px; margin-top: 10px; border-radius: 2px; background: var(--glow); }
+.sky .ask-form { background: #fff; border: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+html.night .sky .ask-form { background: #F5EFE6; }
+.sky .ask-form textarea { color: #1B3A5C; }
+.sky .ask-form textarea::placeholder { color: #7A8CA2; }
+.ask-form .go { background: var(--glow); box-shadow: 0 4px 14px rgba(217, 98, 43, .55); }
+.ask-form .go svg { stroke: #fff; }
+body.asked .sky-line { display: none; }
+
+.home .count { color: var(--soft); font-style: normal; font: 600 .9rem var(--body); margin: 0 4px 16px; }
+.chip { border: 0; font-weight: 600; color: #fff; padding: 8px 14px; border-radius: 18px; box-shadow: 0 3px 10px rgba(var(--shade), .12); }
+.chip b { color: inherit; opacity: .75; }
+.chip.c0 { background: var(--navy); }
+.chip.c1 { background: var(--glow); }
+.chip.c2 { background: linear-gradient(135deg, #2B5A8C, #1B3A5C); }
+.chip.c3 { background: #fff; color: var(--navy); }
+.chip.c3 b { color: var(--accent-ink); opacity: 1; }
+.chip.c4 { background: linear-gradient(135deg, #D9622B, #1B3A5C); }
+html.night .chip.c3 { background: var(--card); color: var(--ink); }
+
+/* results */
+.group > h2 { color: var(--ink); font-size: .74rem; }
+.group > h2::before { width: 10px; height: 10px; background: var(--glow); box-shadow: 0 0 8px rgba(255, 138, 76, .7); }
+.card { border: 0; border-left: 4px solid var(--line); box-shadow: 0 3px 14px rgba(var(--shade), .08); border-radius: 16px; }
+.card.k-d { border-left-color: var(--accent); }
+.card.k-r { border-left-color: var(--navy-2); }
+.card.k-a { border-left-color: #FF9A5A; }
+.card.k-f { border-left-color: #6E9BD0; }
+.card.k-q { border-left-color: #9B7BC2; }
+.card.k-t { border-left-color: var(--navy); }
+.card .meta .id { background: var(--accent); color: #fff; padding: 1px 8px; border-radius: 8px; }
+.card.k-r .meta .id, .card.k-t .meta .id { background: var(--navy-2); }
+.card.k-f .meta .id { background: #3F72AE; }
+.card.k-q .meta .id { background: #7D5BA6; }
+.card.k-a .meta .id { background: var(--glow); }
+.sure { background: var(--blue-soft); color: var(--ink); }
+.verse { border: 0; background: var(--blue-soft); }
+.verse .vr { color: var(--ink); }
+@media (min-width: 1000px) { .verse { background: var(--card); border-left: 4px solid var(--navy-2); box-shadow: 0 3px 14px rgba(var(--shade), .06); } }
+
+/* library and menu */
+.tabs button { border: 0; background: var(--card); box-shadow: 0 2px 8px rgba(var(--shade), .08); }
+.tabs button.on { background: var(--glow); color: #fff; }
+.topic > summary { border-bottom-color: var(--line); }
+.topic[open] > summary { color: var(--accent-ink); }
+.switch[aria-checked="true"] { background: var(--glow); }
+.primary { background: var(--glow); color: #fff; box-shadow: 0 6px 18px rgba(217, 98, 43, .4); }
+.sheet { background: var(--card); }
+.detail-body .kind { display: inline-block; padding: 2px 10px; border-radius: 10px; background: var(--navy); color: var(--sky-ink); }
+@media (min-width: 1000px) { .sky { margin: 0 -32px; padding-left: 32px; padding-right: 32px; border-radius: 0 0 36px 36px; } }

@@ -127,7 +127,7 @@ function vlist(keys, n = 3) {
 
 function card(id) {
   const it = P.items[id];
-  const open = `class="card" data-id="${esc(id)}"`;
+  const open = `class="card k-${it.k}" data-id="${esc(id)}"`;
   switch (it.k) {
     case 'd': return `<div ${open}><div class="meta"><span class="id">D${it.n}</span><span>${esc(it.topic)}</span>${it.sure ? `<span class="sure">${esc(it.sure)}</span>` : ''}</div>
       <div class="body">${inline(it.text, it.b)}</div>${it.refs ? `<div class="refs">${inline(it.refs, it.b)}</div>` : ''}${vlist(it.v)}</div>`;
@@ -155,7 +155,7 @@ function renderHome() {
   const it = Object.values(P.items);
   const n = (k) => it.filter((x) => x.k === k).length;
   const topicsHtml = Object.entries(P.items).filter(([, x]) => x.k === 't')
-    .map(([id, x]) => `<button class="chip" data-id="${esc(id)}">${esc(x.text)}<b>${x.l.length}</b></button>`).join('');
+    .map(([id, x], i) => `<button class="chip c${i % 5}" data-id="${esc(id)}">${esc(x.text)}<b>${x.l.length}</b></button>`).join('');
   $('home').innerHTML = `<p class="count">${n('d')} doctrines, ${n('r')} principles, ${n('q')} questions and ${n('f')} findings, joined by ${Object.keys(P.index.verses).length} verses.</p>
     <div class="chips">${topicsHtml}</div>`;
 }
@@ -164,6 +164,7 @@ function runAsk(q, push = true) {
   q = q.trim();
   $('ask-in').value = q;
   fit();
+  document.body.classList.toggle('asked', !!q);
   if (!q) { terms = null; $('results').innerHTML = ''; $('home').classList.remove('hidden'); return; }
   const r = ask(P, q);
   terms = r.terms;
@@ -325,7 +326,7 @@ function closeSheets() {
 function applyNight(on) {
   document.documentElement.classList.toggle('night', on);
   $('night-toggle').setAttribute('aria-checked', String(on));
-  $('theme-color').content = on ? '#0F1D2F' : '#F5EFE6';
+  $('theme-color').content = on ? '#0B1626' : '#1B3A5C';
   try { localStorage.night = on ? '1' : '0'; } catch (e) { /* private mode */ }
 }
 

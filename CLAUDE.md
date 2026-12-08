@@ -14,8 +14,10 @@ Harold's app for asking what Berean has learned (a PWA, like `harold-rss/notes-a
 - **Bump `VERSION` in `sw.js` on every change** to app files, and **name every push** in
   `js/version.js` (`RELEASE = {name, at}`: a short quirky name, about 20 characters, and the
   time in UTC+2). The menu's Update row shows it.
-- Colours: Berean's Scroll & Sky (navy `#1B3A5C`, burnt orange `#D9622B`, cream `#F5EFE6`)
-  by day, and a night version (deep navy, cream text, softer orange). They live only in the
+- Colours: Berean's Scroll & Sky (navy `#1B3A5C`, burnt orange `#D9622B`, cream `#F5EFE6`), leaning
+  hard into navy and orange, "new age funky", not beige (Harold, 2026-12-08): navy bar, a starry navy
+  sky with an orange glow round the ask box, orange gradients on buttons and chips, cool light-blue
+  page by day; a night version (deep navy, cream text, softer orange). They live only in the
   CSS variables at the top of `css/app.css`. Orange is never body text on cream (contrast).
 
 ## Data
