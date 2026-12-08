@@ -17,7 +17,7 @@ Harold's app for asking what Berean has learned (a PWA, like `harold-rss/notes-a
 - Colours: only Berean's Scroll & Sky (`BRAND.md` in the Berean repo): navy `#1B3A5C`, burnt orange
   `#D9622B`, cream `#F5EFE6`, and shades of these. **Flat: no gradients** (Harold, 2026-12-08).
   Style: **retro disco**, the saved house style; keep it unless Harold changes it (2026-12-08): solid 70s stripe bands (orange/cream/orange under the
-  navy sky), chunky Shrikhand headings, thick navy outlines and hard offset shadows; cream is the page. Night turns them round (navy page, cream ink, orange accents). They live only in the CSS
+  navy sky), chunky Shrikhand headings, thick navy outlines and hard offset shadows; cream is the page. Night turns them round (navy page, cream ink, orange accents); the menu's Theme row picks Day / Night / System (System follows the phone live, 2026-12-08). Cream Shrikhand headings carry a hard deep-navy shadow down-left (`--head-shadow`, Harold 2026-12-08). They live only in the CSS
   variables at the top of `css/app.css`. Orange is never body text on cream (contrast).
 
 ## Data
