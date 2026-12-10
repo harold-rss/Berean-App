@@ -25,6 +25,10 @@ html.night {
   --bar-bg: #0F2238; --err: #F0A08F; --shade: 0, 0, 0;
   color-scheme: dark;
 }
+/* The page always says it has its own Day and Night (meta color-scheme "light dark"), so a phone in
+   dark mode never paints its own dark over Day (Harold 2026-12-10: "day mode looks weird when system dark").
+   Inside, controls follow the chosen theme. */
+body { color-scheme: light; } html.night body { color-scheme: dark; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); }
 button, textarea, input { font: inherit; color: inherit; }
@@ -293,3 +297,33 @@ html.night .topic > summary span { text-shadow: none; }
 html.night .seg button { background: var(--navy); color: var(--cream); border-color: var(--cream); box-shadow: 2px 2px 0 var(--cream); }
 html.night .seg button[aria-pressed="true"] { background: var(--orange); }
 
+
+/* Did you mean: what Berean can answer, nearest the question (Harold, 2026-12-10). */
+.dym-sub { margin: -6px 4px 10px; color: var(--soft); font-size: .92rem; }
+.dym-row { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; margin-bottom: 10px; padding: 11px 14px;
+  border: 2.5px solid var(--navy); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 4px 4px 0 var(--orange);
+  transition: transform .08s, box-shadow .08s; }
+.dym-row:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--orange); }
+.dym-row .id { flex: none; padding: 1px 9px; border-radius: 9px; background: var(--orange); color: var(--cream); font-weight: 700; font-size: .85rem; }
+.dym-row .dq { font: 500 1.02rem/1.35 var(--display); }
+html.night .dym-row { border-color: var(--cream); }
+
+/* How your words connect: words on top, doctrines and verses below, a line per shared word. */
+.wmap { position: relative; padding: 4px 0 6px; margin-bottom: 18px; }
+.wlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.wlines path { fill: none; stroke: var(--orange); stroke-width: 2.5; stroke-linecap: round; }
+.wrow { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.wrow + .wrow { margin-top: 56px; }
+.ww { padding: 3px 11px; border-radius: 14px; font-weight: 700; color: var(--soft); border: 2px dashed var(--line); }
+.ww.hit { color: var(--navy); background: var(--cream); border: 2.5px solid var(--navy); box-shadow: 2px 2px 0 var(--navy); }
+html.night .ww.hit { color: var(--cream); background: var(--navy); border-color: var(--cream); box-shadow: 2px 2px 0 var(--cream); }
+.wn { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: 0 1 31%; min-width: 0; padding: 6px 12px; border-radius: 14px;
+  border: 2.5px solid var(--navy); font-size: .82rem; transition: transform .08s, box-shadow .08s; }
+.wn b { font-size: .95rem; }
+.wn span { max-width: 100%; text-align: center; line-height: 1.2; }
+.wn.d { background: var(--orange); color: var(--cream); box-shadow: 3px 3px 0 var(--navy); }
+.wn.v { background: var(--navy); color: var(--cream); box-shadow: 3px 3px 0 var(--orange); }
+.wn.v b { white-space: nowrap; }
+.wn:active { transform: translate(3px, 3px); box-shadow: none; }
+html.night .wn { border-color: var(--cream); }
+html.night .wn.d { box-shadow: 3px 3px 0 var(--cream); }
