@@ -36,6 +36,12 @@ cited), `nv` (verses cited in notes) and `l` (ids they link to).
   while the sheet's list is at the top; past a third of its height or a flick closes it, else it springs back.
   Put `data-noswipe` on anything inside a sheet that needs vertical drags of its own.
 
+- Ask results open with **Did you mean** (Harold, 2026-12-10): up to 3 things Berean can already answer, nearest the
+  question by shared words: answered questions (the bracketed label), his answers (what was asked), doctrines.
+  Then **How your words connect**: your words on top, the doctrines they reach in the middle, the verses those
+  doctrines cite below, an orange line for each link (`didYouMean`, `wordMap` in js/search.js; `drawMap` in js/app.js).
+- The page always declares `color-scheme: light dark` (meta) so a phone in dark mode never force-darkens Day.
+
 ## Layout
 - `js/search.js`: words, stems, refs, prepare (links both ways, idf), ask (score, spread, group).
 - `js/app.js`: views (Ask, Library, Connection), detail sheet, menu, sync, Back via history.

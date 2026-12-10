@@ -5,7 +5,7 @@
 
 import { db } from './db.js';
 import { sync, loadIndex } from './sync.js';
-import { prepare, ask, words, stem } from './search.js';
+import { prepare, ask, words, stem, didYouMean, wordMap, questionOf } from './search.js';
 import { RELEASE } from './version.js';
 import { swipeToClose } from './swipe.js';
 
@@ -173,6 +173,27 @@ function runAsk(q, push = true) {
   const g = r.groups;
   const sec = (name, list, f) => (list.length ? `<section class="group"><h2>${name}</h2>${list.map(f).join('')}</section>` : '');
   let html = '';
+  // "Did you mean": what Berean can answer, nearest your words (tap to open it).
+  const dym = didYouMean(P, r);
+  if (dym.length) html += `<section class="group dym"><h2>Did you mean</h2><p class="dym-sub">He can answer these:</p>${dym.map((x) => {
+    const it = P.items[x.id];
+    const tag = it.k === 'd' ? `D${it.n}` : it.k === 'a' ? title(x.id) : x.id;
+    return `<button class="dym-row k-${it.k}" data-id="${esc(x.id)}"><span class="id">${esc(tag)}</span><span class="dq">${plain(questionOf(it), it.b)}</span></button>`;
+  }).join('')}</section>`;
+  // The map: your words on top, lines down to the doctrines and verses they reach.
+  const wm = wordMap(P, r, q);
+  if (wm.mid.length || wm.bot.length) {
+    html += `<section class="group"><h2>How your words connect</h2><div class="wmap" id="wmap"><svg class="wlines" aria-hidden="true"></svg>
+      <div class="wrow wtop">${wm.top.map((t) => `<span class="ww${[...wm.mid, ...wm.bot].some((b) => b.stems.has(t.s)) ? ' hit' : ''}" data-s="${esc(t.s)}">${esc(t.w)}</span>`).join('')}</div>
+      ${wm.mid.length ? `<div class="wrow wmid">${wm.mid.map((b) => {
+        const it = P.items[b.id];
+        return `<button class="wn d" data-id="${esc(b.id)}" data-st="${esc([...b.stems].join(' '))}"><b>D${it.n}</b><span>${esc(it.topic)}</span></button>`;
+      }).join('')}</div>` : ''}
+      ${wm.bot.length ? `<div class="wrow wbot">${wm.bot.map((b) => {
+        const k = b.id.slice(2);
+        return `<button class="wn v" data-v="${esc(k)}" data-from="${esc(b.from.join('|'))}" data-st="${b.from.length ? '' : esc([...b.stems].join(' '))}"><b>${esc(k)}</b></button>`;
+      }).join('')}</div>` : ''}</div></section>`;
+  }
   html += sec('Doctrines', g.d, (x) => card(x.id));
   html += g.v.length ? `<section class="group"><h2>Verses it lights up</h2><div class="verses">${g.v.map((x) => verseChip(x.key)).join('')}</div></section>` : '';
   html += sec('His answers', g.a, (x) => card(x.id));
@@ -183,7 +204,37 @@ function runAsk(q, push = true) {
   $('results').innerHTML = html || '<p class="none">Nothing in his notes shares words with that. Try other words, a verse (Gen 1:27) or a doctrine number (D12).</p>';
   if (push) history.pushState({ view: 'ask', q }, '');
   window.scrollTo(0, 0);
+  drawMap();
 }
+
+// Lines from each word to every doctrine or verse that shares it: drawn after layout,
+// and again when the screen changes width.
+function drawMap() {
+  const box = $('wmap');
+  if (!box) return;
+  const svg = box.querySelector('svg');
+  const o = box.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`);
+  let d = '';
+  const line = (a, b) => {
+    const wb = a.getBoundingClientRect(), nb = b.getBoundingClientRect();
+    const x1 = wb.left + wb.width / 2 - o.left, y1 = wb.bottom - o.top + 2;
+    const x2 = nb.left + nb.width / 2 - o.left, y2 = nb.top - o.top - 2;
+    const my = (y1 + y2) / 2;
+    d += `M${x1.toFixed(1)} ${y1.toFixed(1)}C${x1.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
+  const words = [...box.querySelectorAll('.ww')];
+  for (const n of box.querySelectorAll('.wn')) {
+    const st = new Set((n.dataset.st || '').split(' ').filter(Boolean));
+    for (const w of words) if (st.has(w.dataset.s)) line(w, n); // a word to what shares it
+    for (const id of (n.dataset.from || '').split('|').filter(Boolean)) { // a doctrine to the verse it cites
+      const m = box.querySelector(`.wn.d[data-id="${CSS.escape(id)}"]`);
+      if (m) line(m, n);
+    }
+  }
+  svg.innerHTML = `<path d="${d}"/>`;
+}
+window.addEventListener('resize', () => requestAnimationFrame(drawMap));
 
 function fit() {
   const t = $('ask-in');

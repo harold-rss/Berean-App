@@ -152,6 +152,7 @@ const KIND_CAP = { d: 8, a: 4, f: 8, r: 4, q: 6, t: 3 };
 export function ask(P, question) {
   const q = new Set(words(question).map(stem));
   const score = new Map();   // id or 'v:key' -> score
+  const direct = new Map();  // the same, from shared words only (before the light spreads)
   const shared = new Map();  // id -> Set of matched stems
   const bump = (id, s) => score.set(id, (score.get(id) || 0) + s);
 
@@ -162,7 +163,7 @@ export function ask(P, question) {
       if (!shared.has(u.id)) shared.set(u.id, new Set());
       shared.get(u.id).add(w);
     }
-    if (s > 0) bump(u.id, (s * u.w) / u.len);
+    if (s > 0) { bump(u.id, (s * u.w) / u.len); direct.set(u.id, (direct.get(u.id) || 0) + (s * u.w) / u.len); }
   }
 
   // Direct pointers in the question: verse refs, D/R numbers, Q labels.
@@ -205,5 +206,50 @@ export function ask(P, question) {
     const g = groups[k];
     if (g.length) groups[k] = g.filter((x) => x.s >= g[0].s * 0.2);
   }
-  return { groups, terms: q, shared, empty: !score.size };
+  return { groups, terms: q, shared, direct, score, empty: !score.size };
+}
+
+// ---- "Did you mean": what Berean can already answer, nearest the question ----
+// His answered questions (the label in brackets at the start), his answers (what was
+// asked) and his doctrines (each answers its own question), ranked by shared words.
+export function questionOf(it) {
+  if (it.k === 'a') return it.asked;
+  if (it.k === 'q') { const m = it.text.match(/^\(([^)]*(?:\([^)]*\)[^)]*)*)\)/); return m ? m[1] : null; }
+  if (it.k === 'd') return it.text;
+  return null;
+}
+export function didYouMean(P, r, n = 3) {
+  const cand = [];
+  for (const [id, s] of r.direct) {
+    const it = P.items[id];
+    if (!it) continue;
+    const ok = it.k === 'a' || it.k === 'd' || (it.k === 'q' && it.kind === 'answered');
+    if (!ok || !questionOf(it)) continue;
+    const share = r.shared.get(id)?.size || 0;
+    // a question or answer that is asked about the same thing weighs more than a doctrine
+    cand.push({ id, s: s * (it.k === 'd' ? 1 : 1.5), share });
+  }
+  cand.sort((a, b) => b.s - a.s);
+  const need = Math.min(2, r.terms.size);
+  const best = cand[0]?.s || 0;
+  return cand.filter((c) => c.share >= need && c.s >= best * 0.35).slice(0, n);
+}
+
+// ---- The map: your words on top, what they reach below, a line for each shared word ----
+export function wordMap(P, r, question) {
+  const seen = new Set();
+  const top = [];
+  for (const w of words(question)) { const s = stem(w); if (!seen.has(s)) { seen.add(s); top.push({ w, s }); } }
+  const pick = (k, n) => [...r.score.entries()]
+    .filter(([id]) => (k === 'v' ? id.startsWith('v:') : !id.startsWith('v:') && P.items[id]?.k === k) && r.shared.get(id)?.size)
+    .sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => ({ id, stems: r.shared.get(id) }));
+  // Middle: the doctrines your words reach (the meaning). Bottom: verses those doctrines cite,
+  // best first; only when none are cited, the verses your words reach directly.
+  const mid = pick('d', 3);
+  const cites = new Map();
+  for (const d of mid) for (const k of P.items[d.id].v || []) { if (!cites.has(k)) cites.set(k, []); cites.get(k).push(d.id); }
+  let bot = [...cites.keys()].map((k) => ({ id: 'v:' + k, from: cites.get(k), s: r.score.get('v:' + k) || 0, stems: r.shared.get('v:' + k) || new Set() }))
+    .sort((a, b) => b.s - a.s).slice(0, 3);
+  if (!bot.length) bot = pick('v', 3).map((x) => ({ ...x, from: [] }));
+  return { top, mid, bot };
 }

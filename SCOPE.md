@@ -44,7 +44,7 @@ the whole cluster shows, not single hits.
 
 ## Versions
 
-- **V1 (now):** ask, answer pool, library (doctrines by topic, reasoning, questions,
+- **V1 (now):** ask, "did you mean" (what he can answer), the word map, answer pool, library (doctrines by topic, reasoning, questions,
   answers), verse and item sheets, day and night Scroll & Sky, offline.
 - **V2: wording misses.** Word matching misses a question worded far from his notes
   ("murder" against "killer"). First try code: stems, his own word pairs, the Hebrew and
