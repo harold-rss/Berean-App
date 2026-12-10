@@ -161,9 +161,9 @@ function renderHome() {
     <div class="chips">${topicsHtml}</div>`;
 }
 
-function runAsk(q, push = true) {
+function runAsk(q, push = true, live = false) {
   q = q.trim();
-  $('ask-in').value = q;
+  if (!live) $('ask-in').value = q; // while typing, the box is left exactly as typed
   fit();
   document.body.classList.toggle('asked', !!q);
   if (!q) { terms = null; $('results').innerHTML = ''; $('home').classList.remove('hidden'); return; }
@@ -203,7 +203,8 @@ function runAsk(q, push = true) {
   html += sec('Topics', g.t, (x) => card(x.id));
   $('results').innerHTML = html || '<p class="none">Nothing in his notes shares words with that. Try other words, a verse (Gen 1:27) or a doctrine number (D12).</p>';
   if (push) history.pushState({ view: 'ask', q }, '');
-  window.scrollTo(0, 0);
+  else if (live) history.replaceState({ view: 'ask', q }, '');
+  if (!live) window.scrollTo(0, 0);
   drawMap();
 }
 
@@ -476,9 +477,16 @@ function openSetup() {
 
 function wire() {
   $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); $('ask-in').blur(); runAsk($('ask-in').value); });
-  $('ask-in').addEventListener('input', fit);
+  $('ask-in').addEventListener('focus', () => { if ($('ask-in').value.trim()) runAsk($('ask-in').value, false, true); });
+  // Live: "Did you mean" and the word map follow the question as it is typed (Harold, 2026-12-10).
+  let liveTimer;
+  $('ask-in').addEventListener('input', () => {
+    fit();
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => { if (P) runAsk($('ask-in').value, false, true); }, 220);
+  });
   $('ask-in').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('ask-in').blur(); runAsk($('ask-in').value); }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(liveTimer); $('ask-in').blur(); runAsk($('ask-in').value); }
   });
   $('home-btn').addEventListener('click', () => {
     closeSheets();
