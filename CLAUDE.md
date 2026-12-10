@@ -40,6 +40,8 @@ cited), `nv` (verses cited in notes) and `l` (ids they link to).
   question by shared words: answered questions (the bracketed label), his answers (what was asked), doctrines.
   Then **How your words connect**: your words on top, the doctrines they reach in the middle, the verses those
   doctrines cite below, an orange line for each link (`didYouMean`, `wordMap` in js/search.js; `drawMap` in js/app.js).
+- Live (Harold, 2026-12-10): results, Did you mean and the map follow the question as it is typed (220 ms pause;
+  the history entry is replaced, not added). Enter or the arrow commits it as a Back step.
 - Day declares `color-scheme: only light` (meta `#color-scheme` and `:root`; Night sets it to `dark`): "only" forbids a
   phone in dark mode from force-darkening Day (Chrome's Auto Dark Theme). "light dark" did not stop it (2026-12-10).
 - Day is orange-led, 60-30-10 (Harold, 2026-12-10: "day champion orange more"): ~60% cream page, ~30% orange (bar, sky,
