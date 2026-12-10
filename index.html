@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1B3A5C" id="theme-color">
-  <meta name="color-scheme" content="light dark">
-  <script>try { var t = localStorage.theme || (localStorage.night === '1' ? 'night' : localStorage.night === '0' ? 'day' : 'system'); if (t === 'night' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('night'); } catch (e) {}</script>
+  <meta name="theme-color" content="#D9622B" id="theme-color">
+  <meta name="color-scheme" content="only light" id="color-scheme">
+  <script>try { var t = localStorage.theme || (localStorage.night === '1' ? 'night' : localStorage.night === '0' ? 'day' : 'system'); if (t === 'night' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('night'); document.getElementById('color-scheme').content = 'dark'; } } catch (e) {}</script>
   <title>Berean</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
