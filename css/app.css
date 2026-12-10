@@ -25,10 +25,9 @@ html.night {
   --bar-bg: #0F2238; --err: #F0A08F; --shade: 0, 0, 0;
   color-scheme: dark;
 }
-/* The page always says it has its own Day and Night (meta color-scheme "light dark"), so a phone in
-   dark mode never paints its own dark over Day (Harold 2026-12-10: "day mode looks weird when system dark").
-   Inside, controls follow the chosen theme. */
-body { color-scheme: light; } html.night body { color-scheme: dark; }
+/* Day is "only light": that keyword forbids a phone in dark mode from painting its own dark over it
+   (Chrome's Auto Dark Theme; Harold 2026-12-10: "day mode looks weird when system dark"). */
+:root { color-scheme: only light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--body); }
 button, textarea, input { font: inherit; color: inherit; }
@@ -327,3 +326,18 @@ html.night .ww.hit { color: var(--cream); background: var(--navy); border-color:
 .wn:active { transform: translate(3px, 3px); box-shadow: none; }
 html.night .wn { border-color: var(--cream); }
 html.night .wn.d { box-shadow: 3px 3px 0 var(--cream); }
+
+/* ---------- Day: orange is the champion (Harold, 2026-12-10) ----------
+   60-30-10: about 60% cream (the page), 30% orange (bar, sky, most chips, verses), 10% navy
+   (ink, outlines, hard shadows, the stripes). Night stays as it is. Still flat, no gradients. */
+html:not(.night) { --bar-bg: var(--orange); }
+html:not(.night) .brand { color: var(--cream); }
+html:not(.night) .bar .icon-btn:active, html:not(.night) .bar .icon-btn.on { background: var(--navy); }
+html:not(.night) body:not(.on-ask) .bar { box-shadow: 0 5px 0 var(--navy), 0 10px 0 var(--cream), 0 15px 0 var(--navy); }
+html:not(.night) .sky { box-shadow: 0 8px 0 var(--navy), 0 16px 0 var(--cream), 0 24px 0 var(--navy); }
+html:not(.night) .sky .ask-form { border-color: var(--navy); box-shadow: 5px 5px 0 var(--navy); }
+html:not(.night) .sky .ask-form:focus-within { box-shadow: 5px 5px 0 var(--cream); }
+html:not(.night) .chip.c0, html:not(.night) .chip.c2, html:not(.night) .chip.c4 { background: var(--orange); box-shadow: 3px 3px 0 var(--navy); }
+html:not(.night) .chip.c1 { background: var(--navy); box-shadow: 3px 3px 0 var(--orange); }
+html:not(.night) .chip.c0 b, html:not(.night) .chip.c2 b, html:not(.night) .chip.c4 b { background: var(--cream); color: var(--navy); }
+html:not(.night) .sheet { border-top-color: var(--orange); }

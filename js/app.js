@@ -390,7 +390,9 @@ function applyTheme(t) {
   const on = t === 'night' || (t === 'system' && darkQuery.matches);
   document.documentElement.classList.toggle('night', on);
   document.querySelectorAll('#theme-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
-  $('theme-color').content = on ? '#0B1626' : '#1B3A5C';
+  $('theme-color').content = on ? '#0B1626' : '#D9622B';
+  // Day says "only light": a phone in dark mode may then not paint its own dark over it (Chrome's Auto Dark).
+  $('color-scheme').content = on ? 'dark' : 'only light';
   try { localStorage.theme = t; } catch (e) { /* private mode */ }
 }
 darkQuery.addEventListener('change', () => { if (savedTheme() === 'system') applyTheme('system'); });
