@@ -34,7 +34,7 @@ export function stem(w) {
   return s.length >= 4 ? s : w;
 }
 
-const stems = (text) => new Set(words(text).map(stem));
+export const stems = (text) => new Set(words(text).map(stem));
 
 // ---- Refs: "Gen 1:27", "genesis 1:27-28", "1 kgs 19:15", "D12", "R4", "2 Kgs Q19" ----
 
@@ -209,47 +209,134 @@ export function ask(P, question) {
   return { groups, terms: q, shared, direct, score, empty: !score.size };
 }
 
-// ---- "Did you mean": what Berean can already answer, nearest the question ----
-// His answered questions (the label in brackets at the start), his answers (what was
-// asked) and his doctrines (each answers its own question), ranked by shared words.
+// What an item answers: the bracketed label of an answered question, what his answer
+// was asked, a doctrine itself, a topic's name.
 export function questionOf(it) {
   if (it.k === 'a') return it.asked;
   if (it.k === 'q') { const m = it.text.match(/^\(([^)]*(?:\([^)]*\)[^)]*)*)\)/); return m ? m[1] : null; }
   if (it.k === 'd') return it.text;
+  if (it.k === 't') return it.text;
   return null;
 }
-export function didYouMean(P, r, n = 3) {
+// ---- The concept map (Harold, 2026-12-11) ----
+// Four levels, top to bottom: your words; the concept Berean can already answer
+// (an answered question, his answer, a doctrine or a topic); the doctrines, reasoning,
+// answers and findings tied to it; the verses they cite. An orange line joins the same
+// word on two levels; a navy line is a link or a citation in his notes.
+
+// A text cut into pieces for drawing: {t, s} where s is the stem, or null for a gap or a stop word.
+export function tokens(text) {
+  return String(text || '').split(/([a-zĀ-ɏḀ-ỿ`’']+)/i).filter(Boolean).map((t) => {
+    const w = words(t)[0];
+    return { t, s: w ? stem(w) : null };
+  });
+}
+
+const MAIN = (it) => it.k === 'd' ? `${it.topic || ''} ${it.text}` : it.k === 'a' ? `${it.asked} ${it.text}` : it.text;
+const LEVEL3 = new Set(['d', 'r', 'a', 'f', 'q']);
+// Keep the rarest few shared words, so a box isn't tied up by every common word.
+const rarest = (P, set, n) => [...set].sort((a, b) => P.idf(b) - P.idf(a)).slice(0, n);
+
+// Verse keys named in the question ("Gen 1:27").
+export function refKeys(P, question) {
+  const keys = [];
+  for (const p of P.refs.scan(question, null)) if (typeof p !== 'string') keys.push(...p.keys);
+  return keys;
+}
+
+export function concepts(P, r, question, n = 3) {
+  const named = new Set(refKeys(P, question));
   const cand = [];
-  for (const [id, s] of r.direct) {
+  for (const [id, s] of r.score) {
     const it = P.items[id];
     if (!it) continue;
-    const ok = it.k === 'a' || it.k === 'd' || (it.k === 'q' && it.kind === 'answered');
+    const ok = it.k === 'a' || it.k === 'd' || it.k === 't' || (it.k === 'q' && it.kind === 'answered');
     if (!ok || !questionOf(it)) continue;
-    const share = r.shared.get(id)?.size || 0;
-    // a question or answer that is asked about the same thing weighs more than a doctrine
-    cand.push({ id, s: s * (it.k === 'd' ? 1 : 1.5), share });
+    const cites = [...(it.v || []), ...(it.nv || [])].some((k) => named.has(k));
+    if (!r.direct.has(id) && !cites) continue;
+    // the words must show in what the map draws, so their lines can be seen
+    if (!cites && ![...stems(conceptText(it, r.terms))].some((x) => r.terms.has(x))) continue;
+    cand.push({ id, s: s * (it.k === 'a' || it.k === 'q' ? 1.5 : 1), share: r.shared.get(id)?.size || 0, cites });
   }
   cand.sort((a, b) => b.s - a.s);
   const need = Math.min(2, r.terms.size);
   const best = cand[0]?.s || 0;
-  return cand.filter((c) => c.share >= need && c.s >= best * 0.35).slice(0, n);
+  // A one-word topic ("creation") or an item citing the verse you named needs no more words.
+  const strong = cand.filter((c) => (c.share >= need || c.cites || P.items[c.id].k === 't') && c.s >= best * 0.35);
+  // Nothing shares two of your words: offer the nearest by its rarest shared word.
+  return (strong.length ? strong : cand.slice(0, n)).slice(0, n).map((c) => c.id);
 }
 
-// ---- The map: your words on top, what they reach below, a line for each shared word ----
-export function wordMap(P, r, question) {
-  const seen = new Set();
-  const top = [];
-  for (const w of words(question)) { const s = stem(w); if (!seen.has(s)) { seen.add(s); top.push({ w, s }); } }
-  const pick = (k, n) => [...r.score.entries()]
-    .filter(([id]) => (k === 'v' ? id.startsWith('v:') : !id.startsWith('v:') && P.items[id]?.k === k) && r.shared.get(id)?.size)
-    .sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => ({ id, stems: r.shared.get(id) }));
-  // Middle: the doctrines your words reach (the meaning). Bottom: verses those doctrines cite,
-  // best first; only when none are cited, the verses your words reach directly.
-  const mid = pick('d', 3);
+// The concept as the map shows it: for one of his questions, the question itself (the
+// label before it is often one word, "(carried)"); cut to about 45 words around your words.
+function conceptText(it, qs) {
+  let t = questionOf(it);
+  if (it.k === 'q') {
+    const rest = it.text.replace(/^\([^)]*(?:\([^)]*\)[^)]*)*\)[.*\s]*/, '');
+    const m = rest.match(/^[^?]{0,400}\?/);
+    if (m) t = m[0]; else if (t.split(/\s+/).length < 4) t = `${t}: ${rest.split(/(?<=[.!?])\s/)[0]}`;
+  }
+  const w = t.split(/\s+/);
+  if (w.length <= 45) return t;
+  const at = Math.max(0, w.findIndex((x) => { const y = words(x)[0]; return y && qs.has(stem(y)); }));
+  const from = Math.max(0, Math.min(at - 8, w.length - 45));
+  return (from ? '…' : '') + w.slice(from, from + 45).join(' ') + (from + 45 < w.length ? '…' : '');
+}
+
+export function conceptMap(P, r, question, pick = 0) {
+  const qs = r.terms;
+  const cands = concepts(P, r, question);
+  const named = refKeys(P, question);
+  const cid = cands[Math.min(pick, cands.length - 1)] || null;
+  const c = cid ? P.items[cid] : null;
+  const ctoks = c ? tokens(conceptText(c, qs)) : [];
+  const cs = new Set(ctoks.map((t) => t.s).filter(Boolean));
+  const near = new Set(c ? [...(c.l || []), ...(P.back.get(cid) || [])] : []);
+  const sc = (id) => r.score.get(id) || 0;
+
+  // Level 3: what the concept links to first, then what your words reach.
+  const pool = new Map();
+  for (const id of near) if (P.items[id] && LEVEL3.has(P.items[id].k) && id !== cid) pool.set(id, sc(id) + 1000);
+  if (pool.size < 4) for (const [id] of [...r.score].filter(([id]) => !id.startsWith('v:') && id !== cid && !pool.has(id)
+    && LEVEL3.has(P.items[id]?.k) && r.shared.get(id)?.size).sort((a, b) => b[1] - a[1]).slice(0, 4 - pool.size)) pool.set(id, sc(id));
+  const mid = [...pool].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => {
+    const st = stems(MAIN(P.items[id]));
+    const up = rarest(P, [...cs].filter((s) => st.has(s)), 2);
+    const qup = rarest(P, [...qs].filter((s) => st.has(s) && !cs.has(s)), 2);
+    return { id, up, qup, linked: near.has(id) };
+  });
+
+  // Level 4: verses the concept and level 3 cite, best first.
   const cites = new Map();
-  for (const d of mid) for (const k of P.items[d.id].v || []) { if (!cites.has(k)) cites.set(k, []); cites.get(k).push(d.id); }
-  let bot = [...cites.keys()].map((k) => ({ id: 'v:' + k, from: cites.get(k), s: r.score.get('v:' + k) || 0, stems: r.shared.get('v:' + k) || new Set() }))
-    .sort((a, b) => b.s - a.s).slice(0, 3);
-  if (!bot.length) bot = pick('v', 3).map((x) => ({ ...x, from: [] }));
-  return { top, mid, bot };
+  const cite = (k, from) => { if (!cites.has(k)) cites.set(k, new Set()); if (from) cites.get(k).add(from); };
+  for (const k of c?.v || []) cite(k, null);
+  for (const m of mid) for (const k of P.items[m.id].v || []) cite(k, m.id);
+  let keys = [...new Set([...named.filter((k) => P.index.verses[k]).slice(0, 2), ...[...cites.keys()].sort((a, b) => sc('v:' + b) - sc('v:' + a))])].slice(0, 5);
+  if (!keys.length) keys = [...r.score].filter(([id]) => id.startsWith('v:') && r.shared.get(id)?.size)
+    .sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id.slice(2));
+  const bot = keys.map((k) => {
+    const st = r.shared.get('v:' + k) || new Set();
+    const v = P.index.verses[k];
+    const vs = v ? stems(`${v[1] || ''} ${v[0]}`) : new Set();
+    return {
+      key: k,
+      from: [...(cites.get(k) || [])],
+      // a verse already joined to level 3 doesn't also draw lines to the concept
+      fromConcept: !cites.get(k)?.size && !!(c?.v || []).includes(k),
+      named: named.includes(k) && !cites.get(k)?.size && !(c?.v || []).includes(k),
+      up: cites.get(k)?.size ? [] : rarest(P, [...cs].filter((s) => vs.has(s)), 1),
+      qup: c || cites.get(k)?.size ? [] : rarest(P, [...st], 2),
+    };
+  });
+
+  const below = new Set([...mid.flatMap((m) => m.up), ...bot.flatMap((b) => b.up)]);
+  const reach = new Set([...cs, ...mid.flatMap((m) => m.qup), ...bot.flatMap((b) => b.qup)]);
+  return {
+    q: P.refs.scan(question, null).flatMap((p) => (typeof p === 'string'
+      ? tokens(p).map((t) => ({ ...t, hit: !!t.s && reach.has(t.s) }))
+      : [{ t: p.text, s: null, ref: p.keys, hit: p.keys.some((k) => keys.includes(k)) }])),
+    cands, pick: cid ? cands.indexOf(cid) : 0, nearest: !!c && !(r.shared.get(cid)?.size >= Math.min(2, qs.size)) && c.k !== 't',
+    concept: c && { id: cid, named: named.some((k) => [...(c.v || []), ...(c.nv || [])].includes(k)), toks: ctoks.map((t) => ({ ...t, hit: !!t.s && qs.has(t.s), down: !!t.s && below.has(t.s) })) },
+    mid, bot,
+  };
 }

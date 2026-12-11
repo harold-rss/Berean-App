@@ -5,7 +5,7 @@
 
 import { db } from './db.js';
 import { sync, loadIndex } from './sync.js';
-import { prepare, ask, words, stem, didYouMean, wordMap, questionOf } from './search.js';
+import { prepare, ask, words, stem, conceptMap } from './search.js';
 import { RELEASE } from './version.js';
 import { swipeToClose } from './swipe.js';
 
@@ -18,6 +18,7 @@ let P = null;        // the prepared index
 let terms = null;    // stems of the current question, for highlighting
 let stack = [];      // what the detail sheet shows, for its own Back
 let libTab = 'd';
+let mapAt = { q: null, r: null, pick: 0 }; // the concept map's question, its results and the concept chosen
 
 // ---------- small helpers ----------
 
@@ -173,27 +174,10 @@ function runAsk(q, push = true, live = false) {
   const g = r.groups;
   const sec = (name, list, f) => (list.length ? `<section class="group"><h2>${name}</h2>${list.map(f).join('')}</section>` : '');
   let html = '';
-  // "Did you mean": what Berean can answer, nearest your words (tap to open it).
-  const dym = didYouMean(P, r);
-  if (dym.length) html += `<section class="group dym"><h2>Did you mean</h2><p class="dym-sub">He can answer these:</p>${dym.map((x) => {
-    const it = P.items[x.id];
-    const tag = it.k === 'd' ? `D${it.n}` : it.k === 'a' ? title(x.id) : x.id;
-    return `<button class="dym-row k-${it.k}" data-id="${esc(x.id)}"><span class="id">${esc(tag)}</span><span class="dq">${plain(questionOf(it), it.b)}</span></button>`;
-  }).join('')}</section>`;
-  // The map: your words on top, lines down to the doctrines and verses they reach.
-  const wm = wordMap(P, r, q);
-  if (wm.mid.length || wm.bot.length) {
-    html += `<section class="group"><h2>How your words connect</h2><div class="wmap" id="wmap"><svg class="wlines" aria-hidden="true"></svg>
-      <div class="wrow wtop">${wm.top.map((t) => `<span class="ww${[...wm.mid, ...wm.bot].some((b) => b.stems.has(t.s)) ? ' hit' : ''}" data-s="${esc(t.s)}">${esc(t.w)}</span>`).join('')}</div>
-      ${wm.mid.length ? `<div class="wrow wmid">${wm.mid.map((b) => {
-        const it = P.items[b.id];
-        return `<button class="wn d" data-id="${esc(b.id)}" data-st="${esc([...b.stems].join(' '))}"><b>D${it.n}</b><span>${esc(it.topic)}</span></button>`;
-      }).join('')}</div>` : ''}
-      ${wm.bot.length ? `<div class="wrow wbot">${wm.bot.map((b) => {
-        const k = b.id.slice(2);
-        return `<button class="wn v" data-v="${esc(k)}" data-from="${esc(b.from.join('|'))}" data-st="${b.from.length ? '' : esc([...b.stems].join(' '))}"><b>${esc(k)}</b></button>`;
-      }).join('')}</div>` : ''}</div></section>`;
-  }
+  // The concept map: your words, the concept he can answer, what ties to it, the verses.
+  if (mapAt.q !== q) mapAt.pick = 0;
+  mapAt.q = q; mapAt.r = r;
+  html += `<section class="group cmap-sec" id="cmap-sec">${mapHtml()}</section>`;
   html += sec('Doctrines', g.d, (x) => card(x.id));
   html += g.v.length ? `<section class="group"><h2>Verses it lights up</h2><div class="verses">${g.v.map((x) => verseChip(x.key)).join('')}</div></section>` : '';
   html += sec('His answers', g.a, (x) => card(x.id));
@@ -208,34 +192,105 @@ function runAsk(q, push = true, live = false) {
   drawMap();
 }
 
-// Lines from each word to every doctrine or verse that shares it: drawn after layout,
-// and again when the screen changes width.
+// ---- The concept map (Harold, 2026-12-11) ----
+// Level 1 your words, 2 the concept, 3 what ties to it, 4 the verses. Lines are drawn after
+// layout: orange where the same word sits on two levels, navy for a link or a citation.
+const clip = (t, n) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t);
+const MAIN_TEXT = (it) => (it.k === 'a' ? it.asked : it.k === 'q' ? it.text.replace(/^\([^)]*(?:\([^)]*\)[^)]*)*\)[.*\s]*/, '') : it.text)
+  .replace(/\*\*|`/g, '');
+const TAG = (id) => { const it = P.items[id]; return it.k === 'a' || it.k === 'f' ? title(id) : it.k === 't' ? 'Topic' : id; };
+
+function mapHtml() {
+  const m = conceptMap(P, mapAt.r, mapAt.q, mapAt.pick);
+  if (!m.mid.length && !m.bot.length && !m.concept) return '';
+  const tok = (t, lv) => (t.s || t.ref
+    ? `<span class="mt${t.hit ? ' hit' : ''}${t.down ? ' dn' : ''}" data-lv="${lv}"${t.s ? ` data-s="${esc(t.s)}"` : ''}${t.ref ? ` data-ref="${esc(t.ref.join('|'))}"` : ''}>${esc(t.t)}</span>`
+    : esc(t.t));
+  const c = m.concept;
+  const swap = m.cands.length > 1 ? `<span class="mswap">or${m.cands.map((id, i) => i === m.pick ? ''
+    : `<button class="mchip" data-pick="${i}" title="${esc(clip(MAIN_TEXT(P.items[id]), 200))}">${esc(TAG(id))}: ${esc(clip(MAIN_TEXT(P.items[id]), 34))}</button>`).join('')}</span>` : '';
+  return `<h2>How your words connect</h2>
+    <div class="cmap" id="cmap"><svg class="mlines" aria-hidden="true"></svg>
+    <div class="mlv mq"><span class="mlab">You asked</span><p>${m.q.map((t) => tok(t, 1)).join('')}</p></div>
+    ${c ? `<div class="mlv mc"><div class="mlab">${m.nearest ? 'Nearest concept' : 'He can answer this'}${swap}</div>
+      <button class="mcon k-${P.items[c.id].k}" data-id="${esc(c.id)}" data-lv="2"${c.named ? ' data-named="1"' : ''}><b class="mtag">${esc(TAG(c.id))}</b> ${c.toks.map((t) => tok(t, 2)).join('')}</button></div>`
+      : '<div class="mlv mc"><span class="mlab">No concept he has answered uses these words yet</span></div>'}
+    ${m.mid.length ? `<div class="mlv mrow">${m.mid.map((x) => {
+      const it = P.items[x.id];
+      return `<button class="mn k-${it.k}" data-id="${esc(x.id)}" data-lv="3" data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.linked ? ' data-link="1"' : ''}>
+        <b class="mtag">${esc(TAG(x.id))}${it.k === 'd' && it.topic ? ` · ${esc(it.topic)}` : ''}</b><span class="mtx">${esc(clip(MAIN_TEXT(it), 170))}</span></button>`;
+    }).join('')}</div>` : ''}
+    ${m.bot.length ? `<div class="mlv mrow">${m.bot.map((x) => `<button class="mn v" data-v="${esc(x.key)}" data-lv="4" data-from="${esc(x.from.join('|'))}"
+        data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.fromConcept ? ' data-link="1"' : ''}${x.named ? ' data-named="1"' : ''}>
+        <b class="mtag">${esc(x.key)}</b><span class="mtx">${esc(clip(verseText(x.key), 150))}</span></button>`).join('')}</div>` : ''}
+    </div>`;
+}
+
 function drawMap() {
-  const box = $('wmap');
+  const box = $('cmap');
   if (!box) return;
+  // redraw when the map's size settles (fonts arriving, the window or text size changing)
+  if (!box.ro) { box.ro = new ResizeObserver(() => requestAnimationFrame(drawMap)); box.ro.observe(box); }
   const svg = box.querySelector('svg');
   const o = box.getBoundingClientRect();
   svg.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`);
-  let d = '';
-  const line = (a, b) => {
-    const wb = a.getBoundingClientRect(), nb = b.getBoundingClientRect();
-    const x1 = wb.left + wb.width / 2 - o.left, y1 = wb.bottom - o.top + 2;
-    const x2 = nb.left + nb.width / 2 - o.left, y2 = nb.top - o.top - 2;
-    const my = (y1 + y2) / 2;
-    d += `M${x1.toFixed(1)} ${y1.toFixed(1)}C${x1.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-  };
-  const words = [...box.querySelectorAll('.ww')];
-  for (const n of box.querySelectorAll('.wn')) {
-    const st = new Set((n.dataset.st || '').split(' ').filter(Boolean));
-    for (const w of words) if (st.has(w.dataset.s)) line(w, n); // a word to what shares it
-    for (const id of (n.dataset.from || '').split('|').filter(Boolean)) { // a doctrine to the verse it cites
-      const m = box.querySelector(`.wn.d[data-id="${CSS.escape(id)}"]`);
-      if (m) line(m, n);
+  const edges = []; // [upper element, lower element, 'w' word | 'c' link]
+  const first = (lv, s) => box.querySelector(`.mt[data-lv="${lv}"][data-s="${CSS.escape(s)}"]`);
+  const con = box.querySelector('.mcon');
+  // 1 -> 2: the same word in your question and in the concept
+  for (const t of box.querySelectorAll('.mt.hit[data-lv="2"]')) { const a = first(1, t.dataset.s); if (a) edges.push([a, t, 'w']); }
+  if (con?.dataset.named) for (const r of box.querySelectorAll('.mt[data-ref]')) edges.push([r, con, 'c']); // the verse you named, cited by the concept
+  for (const n of box.querySelectorAll('.mn')) {
+    const lv = n.dataset.lv;
+    for (const s of (n.dataset.up || '').split(' ').filter(Boolean)) { const a = first(2, s); if (a) edges.push([a, n, 'w']); }
+    for (const s of (n.dataset.qup || '').split(' ').filter(Boolean)) { const a = first(1, s); if (a) edges.push([a, n, 'w']); }
+    if (n.dataset.link && con) edges.push([con, n, 'c']);
+    if (lv === '4') {
+      for (const id of (n.dataset.from || '').split('|').filter(Boolean)) {
+        const a = box.querySelector(`.mn[data-lv="3"][data-id="${CSS.escape(id)}"]`);
+        if (a) edges.push([a, n, 'c']);
+      }
+      if (n.dataset.named) for (const r of box.querySelectorAll('.mt[data-ref]')) if (r.dataset.ref.split('|').includes(n.dataset.v)) edges.push([r, n, 'c']);
     }
   }
-  svg.innerHTML = `<path d="${d}"/>`;
+  const pt = (el, bottom) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2 - o.left, (bottom ? b.bottom + 2 : b.top - 2) - o.top]; };
+  svg.innerHTML = edges.map(([a, b, k], i) => {
+    const [x1, y1] = pt(a, true), [x2, y2] = pt(b, false), my = (y1 + y2) / 2;
+    return `<path class="${k}" data-e="${i}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}C${x1.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
+  }).join('');
+  drawMap.edges = edges;
 }
+
+// On a PC, pointing at anything lights its whole path: up to your words, down to the verses.
+function lightPath(el) {
+  const box = $('cmap');
+  if (!box) return;
+  for (const x of box.querySelectorAll('.lit')) x.classList.remove('lit');
+  box.classList.toggle('focus', !!el);
+  if (!el) return;
+  const edges = drawMap.edges || [];
+  const walk = (start, up) => {
+    const seen = new Set([start]), todo = [start];
+    while (todo.length) {
+      const n = todo.pop();
+      edges.forEach(([a, b], i) => {
+        const [from, to] = up ? [b, a] : [a, b];
+        // the concept button and its own words are one stop
+        const at = from === n || (n.classList.contains('mcon') && n.contains(from)) || (from.classList.contains('mcon') && from.contains(n));
+        if (!at) return;
+        svgPath(i).classList.add('lit');
+        if (!seen.has(to)) { seen.add(to); todo.push(to); to.classList.add('lit'); }
+      });
+    }
+  };
+  const svgPath = (i) => box.querySelector(`path[data-e="${i}"]`);
+  el.classList.add('lit');
+  walk(el, true); walk(el, false);
+}
+
 window.addEventListener('resize', () => requestAnimationFrame(drawMap));
+document.fonts?.ready.then(() => requestAnimationFrame(drawMap));
+document.fonts?.addEventListener('loadingdone', () => requestAnimationFrame(drawMap));
 
 function fit() {
   const t = $('ask-in');
@@ -478,7 +533,7 @@ function openSetup() {
 function wire() {
   $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); $('ask-in').blur(); runAsk($('ask-in').value); });
   $('ask-in').addEventListener('focus', () => { if ($('ask-in').value.trim()) runAsk($('ask-in').value, false, true); });
-  // Live: "Did you mean" and the word map follow the question as it is typed (Harold, 2026-12-10).
+  // Live: the results and the concept map follow the question as it is typed (Harold, 2026-12-10).
   let liveTimer;
   $('ask-in').addEventListener('input', () => {
     fit();
@@ -532,6 +587,24 @@ function wire() {
     const l = e.target.closest('[data-id]');
     if (l && !l.closest('#lib-tabs')) { e.preventDefault(); goDetail({ id: l.dataset.id }); }
   });
+
+  // The concept map: a chip swaps the concept; pointing (PC) lights a path.
+  $('results').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pick]');
+    if (!b) return;
+    mapAt.pick = +b.dataset.pick;
+    $('cmap-sec').innerHTML = mapHtml();
+    drawMap();
+  });
+  if (matchMedia('(hover: hover)').matches) {
+    let lit = null;
+    $('results').addEventListener('mouseover', (e) => {
+      let el = e.target.closest('#cmap [data-lv]');
+      if (el && el.classList.contains('mt') && !el.matches('.hit, .dn, [data-ref]')) el = el.closest('.mcon');
+      if (el !== lit) { lit = el; lightPath(el); }
+    });
+    $('results').addEventListener('mouseleave', () => { lit = null; lightPath(null); });
+  }
 
   // The phone's Back walks the history: sheets, then questions, then views.
   window.addEventListener('popstate', (e) => {
