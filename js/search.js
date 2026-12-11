@@ -15,7 +15,8 @@ people said same say says she should so some such tell than that the their them 
 this those three through to too two up us very was way we were what when where which while who whom why will with
 would you your yours`.split(/\s+/));
 
-const SUFFIX = /(ation|ness|ings|ing|eth|est|ers|er|ed|ly|ful)$/;
+// -ite and -ian join a people to its land: Israelite meets Israel, Egyptian meets Egypt.
+const SUFFIX = /(ation|ness|ings|ing|eth|est|ers|er|ed|ly|ful|ite|ian)$/;
 
 export function words(text) {
   const out = [];
@@ -33,6 +34,71 @@ export function stem(w) {
   const s = w.replace(SUFFIX, '');
   return s.length >= 4 ? s : w;
 }
+
+// ---- Related words: a question about the desert also finds the wilderness ----
+// Hand-made groups of Bible words that mean the same thing (Harold, 2026-12-11).
+const GROUPS = `desert wilderness | kill slay slew slain | die death dead perish | sin iniquity transgression trespass
+| anger wrath fury | obey hearken | disobey disobedience rebel rebellion | fear afraid dread | pray prayer supplication
+| grave tomb sepulchre sheol | tent tabernacle | travel journey wander | flee fled escape | prophet seer | idol idols graven
+| faith trust believe | righteous upright | wicked evil ungodly | mercy compassion lovingkindness | sacrifice offering
+| flood deluge | punish punishment`;
+
+// Plus pairs found by code: where the BSB and Lightfoot texts of a verse differ by one word
+// ("God" / "Elohim", "law" / "Torah"), those two words mean the same; kept when seen 4+ times.
+function translationPairs(verses) {
+  const pairs = new Map();
+  const raw = (t) => t.toLowerCase().match(/[a-z’']+/g) || [];
+  for (const [bsb, lf] of Object.values(verses)) {
+    if (!lf || bsb === lf) continue;
+    let a = raw(bsb), b = raw(lf);
+    // drop the shared start and end first: most verses differ in a word or two
+    let p = 0;
+    while (p < a.length && p < b.length && a[p] === b[p]) p++;
+    let e = 0;
+    while (e < a.length - p && e < b.length - p && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+    a = a.slice(p, a.length - e); b = b.slice(p, b.length - e);
+    const n = a.length, m = b.length;
+    if (!n || !m || n * m > 40000) continue;
+    // the longest run the two share, word by word (a diff); a one-for-one swap is a pair
+    const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0, da = [], db = [];
+    const flush = () => {
+      if (da.length === 1 && db.length === 1) {
+        const x = words(da[0])[0], y = words(db[0])[0];
+        if (x && y && stem(x) !== stem(y)) { const k = stem(x) + ' ' + stem(y); pairs.set(k, (pairs.get(k) || 0) + 1); }
+      }
+      da = []; db = [];
+    };
+    while (i < n && j < m) {
+      if (a[i] === b[j]) { flush(); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) da.push(a[i++]); else db.push(b[j++]);
+    }
+    while (i < n) da.push(a[i++]);
+    while (j < m) db.push(b[j++]);
+    flush();
+  }
+  return [...pairs].filter(([, c]) => c >= 4).map(([k]) => k.split(' '));
+}
+
+function relatedWords(verses) {
+  const rel = new Map();
+  const join = (list) => { for (const x of list) for (const y of list) if (x !== y) { if (!rel.has(x)) rel.set(x, new Set()); rel.get(x).add(y); } };
+  for (const g of GROUPS.split('|')) join([...new Set(g.trim().split(/\s+/).map((w) => stem(words(w)[0] || w)))]);
+  for (const p of translationPairs(verses)) join(p);
+  return rel;
+}
+
+// ---- Question words as clues: "how many" wants a number, "when" a time ----
+const CUE = /\b(how (?:many|much|long|old|far)|when|what year|what age)\b/gi;
+const NUM = /\b(\d+(?!:)|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|hundred|thousand|first|second|third|seventh|double|half)\b/i;
+const TIME = /\b(years?|months?|days?|weeks?|hours?|age|aged|old|generations?|until|after|before|when|morning|evening|sabbath)\b/i;
+function cueOf(question) {
+  const m = question.toLowerCase().match(CUE);
+  if (!m) return null;
+  return m.some((x) => x.startsWith('how')) ? 'num' : 'time';
+}
+const clueText = (text) => String(text || '').replace(/\b\d+:\d+(?:[-–]\d+)?|\b[DRSQA]\d+(?:\.\d+)?\b/g, ' '); // refs and ids are not numbers
+export const cueSplit = (text) => String(text).split(CUE); // odd pieces are the clue phrases
 
 export const stems = (text) => new Set(words(text).map(stem));
 
@@ -122,7 +188,8 @@ export function prepare(index) {
   const unit = (id, text, w, damp) => {
     if (!text) return;
     const s = stems(text);
-    units.push({ id, s, w, len: damp ? Math.max(1, Math.sqrt(words(text).length / 30)) : 1 });
+    const c = clueText(text);
+    units.push({ id, s, w, len: damp ? Math.max(1, Math.sqrt(words(text).length / 30)) : 1, num: NUM.test(c), time: TIME.test(c) || NUM.test(c) });
   };
   for (const [id, it] of Object.entries(items)) {
     switch (it.k) {
@@ -142,7 +209,11 @@ export function prepare(index) {
   const N = units.length;
   const idf = (w) => Math.log((N + 1) / ((df.get(w) || 0) + 1));
 
-  return { index, items, refs, back, citedBy, units, idf };
+  const P = { index, items, refs, back, citedBy, units, idf };
+  // related words are worked out on the first question, not at start-up
+  let rel = null;
+  Object.defineProperty(P, 'rel', { get: () => rel || (rel = relatedWords(index.verses)) });
+  return P;
 }
 
 // ---- Ask ----
@@ -150,7 +221,11 @@ export function prepare(index) {
 const KIND_CAP = { d: 8, a: 4, f: 8, r: 4, q: 6, t: 3 };
 
 export function ask(P, question) {
-  const q = new Set(words(question).map(stem));
+  const cue = cueOf(question);
+  const q = new Set(words(question.replace(CUE, ' ')).map(stem));
+  // related words count too, a little less, and are credited to the word you typed
+  const alias = new Map(); // related stem -> your stem
+  for (const w of q) for (const x of P.rel.get(w) || []) if (!q.has(x) && !alias.has(x)) alias.set(x, w);
   const score = new Map();   // id or 'v:key' -> score
   const direct = new Map();  // the same, from shared words only (before the light spreads)
   const shared = new Map();  // id -> Set of matched stems
@@ -158,11 +233,14 @@ export function ask(P, question) {
 
   for (const u of P.units) {
     let s = 0;
-    for (const w of q) if (u.s.has(w)) {
-      s += P.idf(w);
+    const hit = (w, from, f) => {
+      s += P.idf(w) * f;
       if (!shared.has(u.id)) shared.set(u.id, new Set());
-      shared.get(u.id).add(w);
-    }
+      shared.get(u.id).add(from);
+    };
+    for (const w of q) if (u.s.has(w)) hit(w, w, 1);
+    for (const [x, w] of alias) if (u.s.has(x) && !u.s.has(w)) hit(x, w, 0.6);
+    if (s > 0 && cue && u[cue]) s *= 1.5; // "how many" and a number in the text
     if (s > 0) { bump(u.id, (s * u.w) / u.len); direct.set(u.id, (direct.get(u.id) || 0) + (s * u.w) / u.len); }
   }
 
@@ -206,7 +284,7 @@ export function ask(P, question) {
     const g = groups[k];
     if (g.length) groups[k] = g.filter((x) => x.s >= g[0].s * 0.2);
   }
-  return { groups, terms: q, shared, direct, score, empty: !score.size };
+  return { groups, terms: q, alias, cue, shared, direct, score, empty: !score.size };
 }
 
 // What an item answers: the bracketed label of an answered question, what his answer
@@ -255,7 +333,7 @@ export function concepts(P, r, question, n = 3) {
     const cites = [...(it.v || []), ...(it.nv || [])].some((k) => named.has(k));
     if (!r.direct.has(id) && !cites) continue;
     // the words must show in what the map draws, so their lines can be seen
-    if (!cites && ![...stems(conceptText(it, r.terms))].some((x) => r.terms.has(x))) continue;
+    if (!cites && ![...stems(conceptText(it, r))].some((x) => r.terms.has(x) || r.alias.has(x))) continue;
     cand.push({ id, s: s * (it.k === 'a' || it.k === 'q' ? 1.5 : 1), share: r.shared.get(id)?.size || 0, cites });
   }
   cand.sort((a, b) => b.s - a.s);
@@ -269,7 +347,7 @@ export function concepts(P, r, question, n = 3) {
 
 // The concept as the map shows it: for one of his questions, the question itself (the
 // label before it is often one word, "(carried)"); cut to about 32 words around your words.
-function conceptText(it, qs) {
+function conceptText(it, r) {
   let t = questionOf(it);
   if (it.k === 'q') {
     const rest = it.text.replace(/^\([^)]*(?:\([^)]*\)[^)]*)*\)[.*\s]*/, '');
@@ -278,18 +356,20 @@ function conceptText(it, qs) {
   }
   const w = t.split(/\s+/);
   if (w.length <= 32) return t;
-  const at = Math.max(0, w.findIndex((x) => { const y = words(x)[0]; return y && qs.has(stem(y)); }));
+  const at = Math.max(0, w.findIndex((x) => { const y = words(x)[0]; const z = y && stem(y); return z && (r.terms.has(z) || r.alias.has(z)); }));
   const from = Math.max(0, Math.min(at - 6, w.length - 32));
   return (from ? '…' : '') + w.slice(from, from + 32).join(' ') + (from + 32 < w.length ? '…' : '');
 }
 
 export function conceptMap(P, r, question, pick = 0) {
   const qs = r.terms;
+  const toQ = (x) => (qs.has(x) ? x : r.alias.get(x)); // the word you typed that a stem stands for
   const cands = concepts(P, r, question);
   const named = refKeys(P, question);
   const cid = cands[Math.min(pick, cands.length - 1)] || null;
   const c = cid ? P.items[cid] : null;
-  const ctoks = c ? tokens(conceptText(c, qs)) : [];
+  const ctoks = c ? tokens(conceptText(c, r)) : [];
+  const csq = new Set([...ctoks].map((t) => t.s && toQ(t.s)).filter(Boolean));
   const cs = new Set(ctoks.map((t) => t.s).filter(Boolean));
   const near = new Set(c ? [...(c.l || []), ...(P.back.get(cid) || [])] : []);
   const sc = (id) => r.score.get(id) || 0;
@@ -302,7 +382,7 @@ export function conceptMap(P, r, question, pick = 0) {
   const mid = [...pool].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => {
     const st = stems(MAIN(P.items[id]));
     const up = rarest(P, [...cs].filter((s) => st.has(s)), 2);
-    const qup = rarest(P, [...qs].filter((s) => st.has(s) && !cs.has(s)), 2);
+    const qup = rarest(P, [...new Set([...st].map(toQ).filter((x) => x && !csq.has(x)))], 2);
     return { id, up, qup, linked: near.has(id) };
   });
 
@@ -330,13 +410,14 @@ export function conceptMap(P, r, question, pick = 0) {
   });
 
   const below = new Set([...mid.flatMap((m) => m.up), ...bot.flatMap((b) => b.up)]);
-  const reach = new Set([...cs, ...mid.flatMap((m) => m.qup), ...bot.flatMap((b) => b.qup)]);
+  const reach = new Set([...csq, ...mid.flatMap((m) => m.qup), ...bot.flatMap((b) => b.qup)]);
   return {
     q: P.refs.scan(question, null).flatMap((p) => (typeof p === 'string'
-      ? tokens(p).map((t) => ({ ...t, hit: !!t.s && reach.has(t.s) }))
+      ? cueSplit(p).flatMap((x, i) => (i % 2 ? [{ t: x, s: null, cue: r.cue }]
+        : tokens(x).map((t) => ({ ...t, hit: !!t.s && reach.has(t.s) }))))
       : [{ t: p.text, s: null, ref: p.keys, hit: p.keys.some((k) => keys.includes(k)) }])),
     cands, pick: cid ? cands.indexOf(cid) : 0, nearest: !!c && !(r.shared.get(cid)?.size >= Math.min(2, qs.size)) && c.k !== 't',
-    concept: c && { id: cid, named: named.some((k) => [...(c.v || []), ...(c.nv || [])].includes(k)), toks: ctoks.map((t) => ({ ...t, hit: !!t.s && qs.has(t.s), down: !!t.s && below.has(t.s) })) },
+    concept: c && { id: cid, named: named.some((k) => [...(c.v || []), ...(c.nv || [])].includes(k)), toks: ctoks.map((t) => ({ ...t, hit: !!t.s && !!toQ(t.s), q: t.s && toQ(t.s), down: !!t.s && below.has(t.s) })) },
     mid, bot,
   };
 }

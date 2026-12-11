@@ -44,12 +44,19 @@ the whole cluster shows, not single hits.
 
 ## Versions
 
-- **V1 (now):** ask, "did you mean" (what he can answer), the word map, answer pool, library (doctrines by topic, reasoning, questions,
+- **V1 (now):** ask, the concept map (your words, the concept he can answer, what ties to it, the verses), answer pool, library (doctrines by topic, reasoning, questions,
   answers), verse and item sheets, day and night Scroll & Sky, offline.
 - **V2: wording misses.** Word matching misses a question worded far from his notes
   ("murder" against "killer"). First try code: stems, his own word pairs, the Hebrew and
   Greek words behind the English (the library's word files). Only if that falls short:
   vectors (a small free on-device model; fingerprints built once by the workflow).
+  **Done (2026-12-11):** related words (hand-made Bible groups plus pairs found where the BSB and Lightfoot
+  texts of a verse swap one word), -ite/-ian endings (Israelite meets Israel), question clues ("how many"
+  wants a number, "when" a time).
+  **Ask Harold later** (saved 2026-12-11, his call): words that travel together in his notes (wilderness,
+  forty, wandering) to widen a question; spelling slips ("Isrealites"); BM25 scoring; the Hebrew and Greek
+  words behind the English; vectors (see the notes in the chat of 2026-12-11: build-time item-to-item
+  neighbours need no model in the app; meaning-matching a typed question does).
 - **V3: a channel to Berean.** An "Ask Berean" button that files the question in his repo
   for a real answer in a sim (Claude, under his rules), synced back when answered.
   Only on Harold's word; answers may never change his doctrine or reasoning.

@@ -45,6 +45,9 @@ cited), `nv` (verses cited in notes) and `l` (ids they link to).
   the card itself opens the detail; the concept is cut to ~32 words. The long result lists below wait behind
   **Show all N results** (closed for each new question). `concepts`, `conceptMap` in js/search.js; `mapHtml`, `drawMap`,
   `lightPath` in js/app.js.
+- Search beyond shared words (Harold, 2026-12-11; all plain code): related words (`GROUPS` in js/search.js plus BSB/Lightfoot
+  one-word swaps seen 4+ times, worked out on the first question), credited to your word at 0.6 and drawn as a dashed orange
+  line; -ite/-ian endings; clues ("how many/much/long/old/far" wants a number, "when" a time: ×1.5, shown as a dashed box).
 - Live (Harold, 2026-12-10): results and the map follow the question as it is typed (220 ms pause;
   the history entry is replaced, not added). Enter or the arrow commits it as a Back step.
 - Day declares `color-scheme: only light` (meta `#color-scheme` and `:root`; Night sets it to `dark`): "only" forbids a

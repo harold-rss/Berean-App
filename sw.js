@@ -1,6 +1,6 @@
 // Service worker: keeps a copy of the app's own files (and its fonts) so
 // it opens offline. Bump VERSION whenever app files change.
-const VERSION = 'berean-v14';
+const VERSION = 'berean-v15';
 const FILES = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/db.js', 'js/sync.js', 'js/search.js', 'js/version.js', 'js/swipe.js',
