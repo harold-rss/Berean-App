@@ -18,7 +18,7 @@ let P = null;        // the prepared index
 let terms = null;    // stems of the current question, for highlighting
 let stack = [];      // what the detail sheet shows, for its own Back
 let libTab = 'd';
-let mapAt = { q: null, r: null, pick: 0 }; // the concept map's question, its results and the concept chosen
+let mapAt = { q: null, r: null, pick: 0, more: false }; // the concept map's question, its results and the concept chosen
 
 // ---------- small helpers ----------
 
@@ -175,16 +175,22 @@ function runAsk(q, push = true, live = false) {
   const sec = (name, list, f) => (list.length ? `<section class="group"><h2>${name}</h2>${list.map(f).join('')}</section>` : '');
   let html = '';
   // The concept map: your words, the concept he can answer, what ties to it, the verses.
-  if (mapAt.q !== q) mapAt.pick = 0;
+  if (mapAt.q !== q) { mapAt.pick = 0; mapAt.more = false; }
   mapAt.q = q; mapAt.r = r;
   html += `<section class="group cmap-sec" id="cmap-sec">${mapHtml()}</section>`;
-  html += sec('Doctrines', g.d, (x) => card(x.id));
-  html += g.v.length ? `<section class="group"><h2>Verses it lights up</h2><div class="verses">${g.v.map((x) => verseChip(x.key)).join('')}</div></section>` : '';
-  html += sec('His answers', g.a, (x) => card(x.id));
-  html += sec('From his sessions', g.f, (x) => card(x.id));
-  html += sec('Reasoning', g.r, (x) => card(x.id));
-  html += sec('Questions he holds', g.q, (x) => card(x.id));
-  html += sec('Topics', g.t, (x) => card(x.id));
+  // Everything else waits behind one button, so the map fills the screen (Harold, 2026-12-11).
+  let more = sec('Doctrines', g.d, (x) => card(x.id));
+  more += g.v.length ? `<section class="group"><h2>Verses it lights up</h2><div class="verses">${g.v.map((x) => verseChip(x.key)).join('')}</div></section>` : '';
+  more += sec('His answers', g.a, (x) => card(x.id));
+  more += sec('From his sessions', g.f, (x) => card(x.id));
+  more += sec('Reasoning', g.r, (x) => card(x.id));
+  more += sec('Questions he holds', g.q, (x) => card(x.id));
+  more += sec('Topics', g.t, (x) => card(x.id));
+  const n = Object.values(g).reduce((t, l) => t + l.length, 0);
+  const hasMap = html.includes('id="cmap"');
+  if (more) html += hasMap
+    ? `<button class="more-btn" id="more-btn" aria-expanded="${mapAt.more}">${mapAt.more ? 'Hide' : 'Show'} all ${n} results</button><div id="more"${mapAt.more ? '' : ' hidden'}>${more}</div>`
+    : more;
   $('results').innerHTML = html || '<p class="none">Nothing in his notes shares words with that. Try other words, a verse (Gen 1:27) or a doctrine number (D12).</p>';
   if (push) history.pushState({ view: 'ask', q }, '');
   else if (live) history.replaceState({ view: 'ask', q }, '');
@@ -207,6 +213,7 @@ function mapHtml() {
     ? `<span class="mt${t.hit ? ' hit' : ''}${t.down ? ' dn' : ''}" data-lv="${lv}"${t.s ? ` data-s="${esc(t.s)}"` : ''}${t.ref ? ` data-ref="${esc(t.ref.join('|'))}"` : ''}>${esc(t.t)}</span>`
     : esc(t.t));
   const c = m.concept;
+  const grow = '<span class="mgrow" role="button" tabindex="0" aria-label="Show all of it" data-grow>+</span>';
   const swap = m.cands.length > 1 ? `<span class="mswap">or${m.cands.map((id, i) => i === m.pick ? ''
     : `<button class="mchip" data-pick="${i}" title="${esc(clip(MAIN_TEXT(P.items[id]), 200))}">${esc(TAG(id))}: ${esc(clip(MAIN_TEXT(P.items[id]), 34))}</button>`).join('')}</span>` : '';
   return `<h2>How your words connect</h2>
@@ -217,12 +224,12 @@ function mapHtml() {
       : '<div class="mlv mc"><span class="mlab">No concept he has answered uses these words yet</span></div>'}
     ${m.mid.length ? `<div class="mlv mrow">${m.mid.map((x) => {
       const it = P.items[x.id];
-      return `<button class="mn k-${it.k}" data-id="${esc(x.id)}" data-lv="3" data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.linked ? ' data-link="1"' : ''}>
-        <b class="mtag">${esc(TAG(x.id))}${it.k === 'd' && it.topic ? ` · ${esc(it.topic)}` : ''}</b><span class="mtx">${esc(clip(MAIN_TEXT(it), 170))}</span></button>`;
+      return `<div role="button" tabindex="0" class="mn k-${it.k}" data-id="${esc(x.id)}" data-lv="3" data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.linked ? ' data-link="1"' : ''}>
+        <span class="mhead"><b class="mtag">${esc(TAG(x.id))}${it.k === 'd' && it.topic ? ` · ${esc(it.topic)}` : ''}</b>${grow}</span><span class="mtx">${esc(clip(MAIN_TEXT(it), 400))}</span></div>`;
     }).join('')}</div>` : ''}
-    ${m.bot.length ? `<div class="mlv mrow">${m.bot.map((x) => `<button class="mn v" data-v="${esc(x.key)}" data-lv="4" data-from="${esc(x.from.join('|'))}"
+    ${m.bot.length ? `<div class="mlv mrow">${m.bot.map((x) => `<div role="button" tabindex="0" class="mn v" data-v="${esc(x.key)}" data-lv="4" data-from="${esc(x.from.join('|'))}"
         data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.fromConcept ? ' data-link="1"' : ''}${x.named ? ' data-named="1"' : ''}>
-        <b class="mtag">${esc(x.key)}</b><span class="mtx">${esc(clip(verseText(x.key), 150))}</span></button>`).join('')}</div>` : ''}
+        <span class="mhead"><b class="mtag">${esc(x.key)}</b>${grow}</span><span class="mtx">${esc(verseText(x.key))}</span></div>`).join('')}</div>` : ''}
     </div>`;
 }
 
@@ -590,11 +597,29 @@ function wire() {
 
   // The concept map: a chip swaps the concept; pointing (PC) lights a path.
   $('results').addEventListener('click', (e) => {
+    const g = e.target.closest('[data-grow]');
+    if (g) { // open a card in place; the card itself still opens the detail sheet
+      e.stopPropagation();
+      const open = g.closest('.mn').classList.toggle('open');
+      g.textContent = open ? '−' : '+';
+      g.setAttribute('aria-label', open ? 'Show less' : 'Show all of it');
+      return;
+    }
+    if (e.target.id === 'more-btn') {
+      mapAt.more = !mapAt.more;
+      $('more').hidden = !mapAt.more;
+      e.target.textContent = e.target.textContent.replace(/^\w+/, mapAt.more ? 'Hide' : 'Show');
+      e.target.setAttribute('aria-expanded', mapAt.more);
+      return;
+    }
     const b = e.target.closest('[data-pick]');
     if (!b) return;
     mapAt.pick = +b.dataset.pick;
     $('cmap-sec').innerHTML = mapHtml();
     drawMap();
+  });
+  $('results').addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
   });
   if (matchMedia('(hover: hover)').matches) {
     let lit = null;

@@ -41,7 +41,10 @@ cited), `nv` (verses cited in notes) and `l` (ids they link to).
   words, or one citing a verse you typed), the next 2 as swap chips; 3 the doctrines, reasoning, answers, findings and questions
   tied to it (its links first); 4 the verses they cite. Orange line = the same word on two levels; navy dotted = a link or a
   citation. On a PC it spreads wider than the column and pointing at anything lights its whole path. No phone design yet
-  (it stacks). `concepts`, `conceptMap` in js/search.js; `mapHtml`, `drawMap`, `lightPath` in js/app.js.
+  (two cards a row). All four tiers fit one PC screen (Harold, 2026-12-11): cards show two lines, + opens one in place,
+  the card itself opens the detail; the concept is cut to ~32 words. The long result lists below wait behind
+  **Show all N results** (closed for each new question). `concepts`, `conceptMap` in js/search.js; `mapHtml`, `drawMap`,
+  `lightPath` in js/app.js.
 - Live (Harold, 2026-12-10): results and the map follow the question as it is typed (220 ms pause;
   the history entry is replaced, not added). Enter or the arrow commits it as a Back step.
 - Day declares `color-scheme: only light` (meta `#color-scheme` and `:root`; Night sets it to `dark`): "only" forbids a
