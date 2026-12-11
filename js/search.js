@@ -268,7 +268,7 @@ export function concepts(P, r, question, n = 3) {
 }
 
 // The concept as the map shows it: for one of his questions, the question itself (the
-// label before it is often one word, "(carried)"); cut to about 45 words around your words.
+// label before it is often one word, "(carried)"); cut to about 32 words around your words.
 function conceptText(it, qs) {
   let t = questionOf(it);
   if (it.k === 'q') {
@@ -277,10 +277,10 @@ function conceptText(it, qs) {
     if (m) t = m[0]; else if (t.split(/\s+/).length < 4) t = `${t}: ${rest.split(/(?<=[.!?])\s/)[0]}`;
   }
   const w = t.split(/\s+/);
-  if (w.length <= 45) return t;
+  if (w.length <= 32) return t;
   const at = Math.max(0, w.findIndex((x) => { const y = words(x)[0]; return y && qs.has(stem(y)); }));
-  const from = Math.max(0, Math.min(at - 8, w.length - 45));
-  return (from ? '…' : '') + w.slice(from, from + 45).join(' ') + (from + 45 < w.length ? '…' : '');
+  const from = Math.max(0, Math.min(at - 6, w.length - 32));
+  return (from ? '…' : '') + w.slice(from, from + 32).join(' ') + (from + 32 < w.length ? '…' : '');
 }
 
 export function conceptMap(P, r, question, pick = 0) {
