@@ -36,11 +36,13 @@ cited), `nv` (verses cited in notes) and `l` (ids they link to).
   while the sheet's list is at the top; past a third of its height or a flick closes it, else it springs back.
   Put `data-noswipe` on anything inside a sheet that needs vertical drags of its own.
 
-- Ask results open with **Did you mean** (Harold, 2026-12-10): up to 3 things Berean can already answer, nearest the
-  question by shared words: answered questions (the bracketed label), his answers (what was asked), doctrines.
-  Then **How your words connect**: your words on top, the doctrines they reach in the middle, the verses those
-  doctrines cite below, an orange line for each link (`didYouMean`, `wordMap` in js/search.js; `drawMap` in js/app.js).
-- Live (Harold, 2026-12-10): results, Did you mean and the map follow the question as it is typed (220 ms pause;
+- Ask results open with the **concept map** (Harold, 2026-12-11; it replaced Did you mean and the 3-level map), four levels:
+  1 your words; 2 the concept Berean can already answer (answered question, his answer, doctrine or topic, nearest by shared
+  words, or one citing a verse you typed), the next 2 as swap chips; 3 the doctrines, reasoning, answers, findings and questions
+  tied to it (its links first); 4 the verses they cite. Orange line = the same word on two levels; navy dotted = a link or a
+  citation. On a PC it spreads wider than the column and pointing at anything lights its whole path. No phone design yet
+  (it stacks). `concepts`, `conceptMap` in js/search.js; `mapHtml`, `drawMap`, `lightPath` in js/app.js.
+- Live (Harold, 2026-12-10): results and the map follow the question as it is typed (220 ms pause;
   the history entry is replaced, not added). Enter or the arrow commits it as a Back step.
 - Day declares `color-scheme: only light` (meta `#color-scheme` and `:root`; Night sets it to `dark`): "only" forbids a
   phone in dark mode from force-darkening Day (Chrome's Auto Dark Theme). "light dark" did not stop it (2026-12-10).
