@@ -209,8 +209,9 @@ const TAG = (id) => { const it = P.items[id]; return it.k === 'a' || it.k === 'f
 function mapHtml() {
   const m = conceptMap(P, mapAt.r, mapAt.q, mapAt.pick);
   if (!m.mid.length && !m.bot.length && !m.concept) return '';
-  const tok = (t, lv) => (t.s || t.ref
-    ? `<span class="mt${t.hit ? ' hit' : ''}${t.down ? ' dn' : ''}" data-lv="${lv}"${t.s ? ` data-s="${esc(t.s)}"` : ''}${t.ref ? ` data-ref="${esc(t.ref.join('|'))}"` : ''}>${esc(t.t)}</span>`
+  const tok = (t, lv) => (t.cue ? `<span class="mt cue" title="${t.cue === 'num' ? 'Looks for notes with numbers' : 'Looks for notes with times'}">${esc(t.t)}</span>`
+    : t.s || t.ref
+    ? `<span class="mt${t.hit ? ' hit' : ''}${t.down ? ' dn' : ''}" data-lv="${lv}"${t.s ? ` data-s="${esc(t.s)}"` : ''}${t.q && t.q !== t.s ? ` data-q="${esc(t.q)}" title="Related to your word"` : ''}${t.ref ? ` data-ref="${esc(t.ref.join('|'))}"` : ''}>${esc(t.t)}</span>`
     : esc(t.t));
   const c = m.concept;
   const grow = '<span class="mgrow" role="button" tabindex="0" aria-label="Show all of it" data-grow>+</span>';
@@ -245,7 +246,7 @@ function drawMap() {
   const first = (lv, s) => box.querySelector(`.mt[data-lv="${lv}"][data-s="${CSS.escape(s)}"]`);
   const con = box.querySelector('.mcon');
   // 1 -> 2: the same word in your question and in the concept
-  for (const t of box.querySelectorAll('.mt.hit[data-lv="2"]')) { const a = first(1, t.dataset.s); if (a) edges.push([a, t, 'w']); }
+  for (const t of box.querySelectorAll('.mt.hit[data-lv="2"]')) { const a = first(1, t.dataset.q || t.dataset.s); if (a) edges.push([a, t, t.dataset.q ? 'y' : 'w']); }
   if (con?.dataset.named) for (const r of box.querySelectorAll('.mt[data-ref]')) edges.push([r, con, 'c']); // the verse you named, cited by the concept
   for (const n of box.querySelectorAll('.mn')) {
     const lv = n.dataset.lv;
