@@ -309,6 +309,8 @@ html.night .seg button[aria-pressed="true"] { background: var(--orange); }
 .mlines path { fill: none; stroke-width: 2.5; stroke-linecap: round; transition: opacity .12s; }
 .mlines path.w { stroke: var(--orange); }
 .mlines path.c { stroke: var(--navy); stroke-dasharray: 2 6; }
+.mlines path.m { stroke: var(--navy); stroke-width: 2; stroke-dasharray: 12 5; } /* close in meaning (the build's model) */
+html.night .mlines path.m { stroke: var(--cream); }
 .mlines path.y { stroke: var(--orange); stroke-dasharray: 9 6; } /* a related word: desert to wilderness */
 html.night .mlines path.c { stroke: var(--cream); }
 .cmap.focus .mlines path { opacity: .12; }

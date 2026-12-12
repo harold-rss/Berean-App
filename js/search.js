@@ -267,6 +267,7 @@ export function ask(P, question) {
     if (s < best * 0.15) break;
     const it = P.items[id];
     for (const l of it.l || []) bump(l, s * 0.3);
+    for (const [n, sim] of it.nn || []) if (P.items[n]) bump(n, s * 0.35 * sim); // close in meaning (the build's model)
     for (const b of P.back.get(id) || []) bump(b, s * 0.15);
     for (const v of it.v || []) bump('v:' + v, s * 0.4);
     for (const v of it.nv || []) bump('v:' + v, s * 0.12);
@@ -342,7 +343,18 @@ export function concepts(P, r, question, n = 3) {
   // A one-word topic ("creation") or an item citing the verse you named needs no more words.
   const strong = cand.filter((c) => (c.share >= need || c.cites || P.items[c.id].k === 't') && c.s >= best * 0.35);
   // Nothing shares two of your words: offer the nearest by its rarest shared word.
-  return (strong.length ? strong : cand.slice(0, n)).slice(0, n).map((c) => c.id);
+  if (strong.length) return strong.slice(0, n).map((c) => c.id);
+  // None shares two of your words: what is closest in meaning to the best word hits, if he can answer it.
+  const meant = [];
+  for (const [id] of [...r.direct].sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+    for (const [m, sim] of P.items[id]?.nn || []) {
+      const it = P.items[m];
+      const ok = it && (it.k === 'a' || it.k === 'd' || (it.k === 'q' && it.kind === 'answered'));
+      if (ok && sim >= 0.75 && !meant.includes(m)) meant.push(m);
+    }
+  }
+  if (meant.length) { const out = meant.slice(0, n); out.meaning = true; return out; }
+  return cand.slice(0, n).map((c) => c.id);
 }
 
 // The concept as the map shows it: for one of his questions, the question itself (the
@@ -372,18 +384,20 @@ export function conceptMap(P, r, question, pick = 0) {
   const csq = new Set([...ctoks].map((t) => t.s && toQ(t.s)).filter(Boolean));
   const cs = new Set(ctoks.map((t) => t.s).filter(Boolean));
   const near = new Set(c ? [...(c.l || []), ...(P.back.get(cid) || [])] : []);
+  const meant = new Map(c ? (c.nn || []).filter(([m]) => P.items[m] && !near.has(m)) : []); // close in meaning
   const sc = (id) => r.score.get(id) || 0;
 
   // Level 3: what the concept links to first, then what your words reach.
   const pool = new Map();
   for (const id of near) if (P.items[id] && LEVEL3.has(P.items[id].k) && id !== cid) pool.set(id, sc(id) + 1000);
+  for (const [id, sim] of meant) if (LEVEL3.has(P.items[id].k) && id !== cid && !pool.has(id)) pool.set(id, sc(id) + 500 * sim);
   if (pool.size < 4) for (const [id] of [...r.score].filter(([id]) => !id.startsWith('v:') && id !== cid && !pool.has(id)
     && LEVEL3.has(P.items[id]?.k) && r.shared.get(id)?.size).sort((a, b) => b[1] - a[1]).slice(0, 4 - pool.size)) pool.set(id, sc(id));
   const mid = [...pool].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => {
     const st = stems(MAIN(P.items[id]));
     const up = rarest(P, [...cs].filter((s) => st.has(s)), 2);
     const qup = rarest(P, [...new Set([...st].map(toQ).filter((x) => x && !csq.has(x)))], 2);
-    return { id, up, qup, linked: near.has(id) };
+    return { id, up, qup, linked: near.has(id) ? 'link' : meant.has(id) ? 'meaning' : '' };
   });
 
   // Level 4: verses the concept and level 3 cite, best first.
@@ -416,7 +430,7 @@ export function conceptMap(P, r, question, pick = 0) {
       ? cueSplit(p).flatMap((x, i) => (i % 2 ? [{ t: x, s: null, cue: r.cue }]
         : tokens(x).map((t) => ({ ...t, hit: !!t.s && reach.has(t.s) }))))
       : [{ t: p.text, s: null, ref: p.keys, hit: p.keys.some((k) => keys.includes(k)) }])),
-    cands, pick: cid ? cands.indexOf(cid) : 0, nearest: !!c && !(r.shared.get(cid)?.size >= Math.min(2, qs.size)) && c.k !== 't',
+    cands, meaning: !!cands.meaning, pick: cid ? cands.indexOf(cid) : 0, nearest: !!c && !(r.shared.get(cid)?.size >= Math.min(2, qs.size)) && c.k !== 't',
     concept: c && { id: cid, named: named.some((k) => [...(c.v || []), ...(c.nv || [])].includes(k)), toks: ctoks.map((t) => ({ ...t, hit: !!t.s && !!toQ(t.s), q: t.s && toQ(t.s), down: !!t.s && below.has(t.s) })) },
     mid, bot,
   };
