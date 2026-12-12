@@ -57,6 +57,11 @@ the whole cluster shows, not single hits.
   forty, wandering) to widen a question; spelling slips ("Isrealites"); BM25 scoring; the Hebrew and Greek
   words behind the English; meaning-matching a typed question (a model in the app).
   **Done (2026-12-12):** vectors at build time: each note's 5 nearest in meaning (`nn`), recomputed as Berean learns.
+- **Next for the concept map (Harold, 2026-12-12, build later):** level 2 is "Did you mean this? He can answer
+  this": a *question or topic* he has already answered, worded as a question, never a doctrine. As you type, it
+  changes to the question most like yours (doctrines belong on level 3). Ideas for the wording: the build's small
+  model writes 2-3 plain questions each note answers (only for new or changed notes), and level 2 shows the one
+  nearest your words.
 - **V3: a channel to Berean.** An "Ask Berean" button that files the question in his repo
   for a real answer in a sim (Claude, under his rules), synced back when answered.
   Only on Harold's word; answers may never change his doctrine or reasoning.
