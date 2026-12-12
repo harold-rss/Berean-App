@@ -55,8 +55,8 @@ the whole cluster shows, not single hits.
   wants a number, "when" a time).
   **Ask Harold later** (saved 2026-12-11, his call): words that travel together in his notes (wilderness,
   forty, wandering) to widen a question; spelling slips ("Isrealites"); BM25 scoring; the Hebrew and Greek
-  words behind the English; vectors (see the notes in the chat of 2026-12-11: build-time item-to-item
-  neighbours need no model in the app; meaning-matching a typed question does).
+  words behind the English; meaning-matching a typed question (a model in the app).
+  **Done (2026-12-12):** vectors at build time: each note's 5 nearest in meaning (`nn`), recomputed as Berean learns.
 - **V3: a channel to Berean.** An "Ask Berean" button that files the question in his repo
   for a real answer in a sim (Claude, under his rules), synced back when answered.
   Only on Harold's word; answers may never change his doctrine or reasoning.
