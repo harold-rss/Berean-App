@@ -220,12 +220,12 @@ function mapHtml() {
   return `<h2>How your words connect</h2>
     <div class="cmap" id="cmap"><svg class="mlines" aria-hidden="true"></svg>
     <div class="mlv mq"><span class="mlab">You asked</span><p>${m.q.map((t) => tok(t, 1)).join('')}</p></div>
-    ${c ? `<div class="mlv mc"><div class="mlab">${m.nearest ? 'Nearest concept' : 'He can answer this'}${swap}</div>
+    ${c ? `<div class="mlv mc"><div class="mlab">${m.meaning ? 'Close in meaning' : m.nearest ? 'Nearest concept' : 'He can answer this'}${swap}</div>
       <button class="mcon k-${P.items[c.id].k}" data-id="${esc(c.id)}" data-lv="2"${c.named ? ' data-named="1"' : ''}><b class="mtag">${esc(TAG(c.id))}</b> ${c.toks.map((t) => tok(t, 2)).join('')}</button></div>`
       : '<div class="mlv mc"><span class="mlab">No concept he has answered uses these words yet</span></div>'}
     ${m.mid.length ? `<div class="mlv mrow">${m.mid.map((x) => {
       const it = P.items[x.id];
-      return `<div role="button" tabindex="0" class="mn k-${it.k}" data-id="${esc(x.id)}" data-lv="3" data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.linked ? ' data-link="1"' : ''}>
+      return `<div role="button" tabindex="0" class="mn k-${it.k}" data-id="${esc(x.id)}" data-lv="3" data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.linked ? ` data-link="${x.linked}"` : ''}>
         <span class="mhead"><b class="mtag">${esc(TAG(x.id))}${it.k === 'd' && it.topic ? ` · ${esc(it.topic)}` : ''}</b>${grow}</span><span class="mtx">${esc(clip(MAIN_TEXT(it), 400))}</span></div>`;
     }).join('')}</div>` : ''}
     ${m.bot.length ? `<div class="mlv mrow">${m.bot.map((x) => `<div role="button" tabindex="0" class="mn v" data-v="${esc(x.key)}" data-lv="4" data-from="${esc(x.from.join('|'))}"
@@ -252,7 +252,7 @@ function drawMap() {
     const lv = n.dataset.lv;
     for (const s of (n.dataset.up || '').split(' ').filter(Boolean)) { const a = first(2, s); if (a) edges.push([a, n, 'w']); }
     for (const s of (n.dataset.qup || '').split(' ').filter(Boolean)) { const a = first(1, s); if (a) edges.push([a, n, 'w']); }
-    if (n.dataset.link && con) edges.push([con, n, 'c']);
+    if (n.dataset.link && con) edges.push([con, n, n.dataset.link === 'meaning' ? 'm' : 'c']);
     if (lv === '4') {
       for (const id of (n.dataset.from || '').split('|').filter(Boolean)) {
         const a = box.querySelector(`.mn[data-lv="3"][data-id="${CSS.escape(id)}"]`);

@@ -31,7 +31,8 @@ Item ids and kinds (`k`): `D12` doctrine (`d`: n, topic, text, sure, refs, notes
 `R4` reasoning (`r`: n, text, state, refs, notes), `2 Kgs Q19` question (`q`: kind open/carried/answered, text, where),
 `A2` answer (`a`: n, asked, text, where), `S113.10` session finding (`f`: s, i, text, where, passage),
 `T:creation` topic (`t`: text). All may have `b` (book number for bare refs), `v` (verse keys
-cited), `nv` (verses cited in notes) and `l` (ids they link to).
+cited), `nv` (verses cited in notes), `l` (ids they link to) and `nn` (up to 5 `[id, similarity]` closest in
+meaning; top-level `nnfp` fingerprints the notes they came from).
 - Sheets close with a swipe down (owner, 2026-12-08): `js/swipe.js` `swipeToClose(sheet, close)`; drag from anywhere
   while the sheet's list is at the top; past a third of its height or a flick closes it, else it springs back.
   Put `data-noswipe` on anything inside a sheet that needs vertical drags of its own.
@@ -48,6 +49,11 @@ cited), `nv` (verses cited in notes) and `l` (ids they link to).
 - Search beyond shared words (Harold, 2026-12-11; all plain code): related words (`GROUPS` in js/search.js plus BSB/Lightfoot
   one-word swaps seen 4+ times, worked out on the first question), credited to your word at 0.6 and drawn as a dashed orange
   line; -ite/-ian endings; clues ("how many/much/long/old/far" wants a number, "when" a time: ×1.5, shown as a dashed box).
+- Meaning neighbours (Claude's call on Harold's word, 2026-12-12): the data repo's build runs a small open model
+  (fastembed bge-small-en-v1.5, on GitHub's machine, only when the notes changed) and stores `nn`. **The app runs no model.**
+  It uses `nn` to spread light, to add level-3 cards (long-dash navy line) and, when no concept shares your words,
+  to offer one "Close in meaning". A typed word that is nowhere in his notes still can't be found (that would need option B,
+  a model in the app: ask Harold first).
 - Live (Harold, 2026-12-10): results and the map follow the question as it is typed (220 ms pause;
   the history entry is replaced, not added). Enter or the arrow commits it as a Back step.
 - Day declares `color-scheme: only light` (meta `#color-scheme` and `:root`; Night sets it to `dark`): "only" forbids a
