@@ -27,7 +27,8 @@ the whole cluster shows, not single hits.
    reading of its own.
 4. **Private text stays private.** This repo is public: no notes, verses or tokens here.
    The index lives in the private repo `harold-rss/Berean-App-Data`, read with your token.
-5. Free tools only (no paid services).
+5. Free tools only (no paid services). One exception, on Harold's word (2026-12-14): the quiz's
+   optional "In your own words" mode, graded by Claude with his own key, marked as costing money.
 
 ## How it works
 
@@ -65,5 +66,6 @@ the whole cluster shows, not single hits.
 - **V3: a channel to Berean.** An "Ask Berean" button that files the question in his repo
   for a real answer in a sim (Claude, under his rules), synced back when answered.
   Only on Harold's word; answers may never change his doctrine or reasoning.
+- **Quiz (done 2026-12-14):** four offline question kinds made from his own notes, plus one optional AI-graded kind.
 - Later ideas: his threads and letters in the library, a star-map view of a cluster,
   Afrikaans questions.

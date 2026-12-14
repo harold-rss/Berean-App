@@ -22,6 +22,9 @@
       <svg viewBox="0 0 24 24" class="star"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>
       <span>Berean</span>
     </button>
+    <button id="quiz-btn" class="icon-btn" aria-label="Quiz">
+      <svg viewBox="0 0 24 24"><path d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.4-1.5 1.2-1.5 2.2v.6"/><path d="M12 18.2v.1"/><circle cx="12" cy="12" r="9.2"/></svg>
+    </button>
     <button id="lib-btn" class="icon-btn" aria-label="Library">
       <svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.8 1 -4 15.2-3.8-1z"/></svg>
     </button>
@@ -52,6 +55,13 @@
       <button data-tab="a">Answers</button>
     </nav>
     <div id="lib-body"></div>
+  </main>
+
+  <!-- Quiz: questions from Berean's own findings, doctrines and reasoning -->
+  <main id="quiz" class="page quiz hidden">
+    <h1 class="qtitle">Quiz</h1>
+    <p class="qsub">Learn what Berean found. Every question comes from his own doctrines, findings, links and reasoning, and nothing from outside.</p>
+    <div id="quiz-body"></div>
   </main>
 
   <!-- First run / connection -->
