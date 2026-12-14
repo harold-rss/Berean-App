@@ -61,15 +61,7 @@ meaning; top-level `nnfp` fingerprints the notes they came from).
 - Day is orange-led, 60-30-10 (Harold, 2026-12-10: "day champion orange more"): ~60% cream page, ~30% orange (bar, sky,
   most chips), ~10% navy (ink, outlines, hard shadows, stripes). The "Day: orange is the champion" block ends `css/app.css`.
 
-- Quiz (Harold, 2026-12-14): learn what Berean found; **only his own doctrines, findings, links and R principles, nothing
-  from outside**. `js/quiz.js` makes four offline kinds from the index (verses → doctrine, finding → verse, doctrine → linked
-  doctrine, finding → hidden R); wrong choices are his own look-alikes (`nn`, same book/topic), never one he linked or that
-  cites the shown verses. Missed questions come back first (`quiz.stats` in localStorage). After each answer: why, then his
-  own card and verses. "In your own words" is the one AI mode: Claude grades against his doctrine only, with Harold's own
-  Anthropic key (`quiz.key`, on the device), called straight from the browser; marked AI-graded and costing money.
-
 ## Layout
 - `js/search.js`: words, stems, refs, prepare (links both ways, idf), ask (score, spread, group).
 - `js/app.js`: views (Ask, Library, Connection), detail sheet, menu, sync, Back via history.
-- `js/quiz.js`: the quiz's questions and the AI grade; drawn by the Quiz section of js/app.js.
 - `js/sync.js`, `js/db.js`: the index from GitHub into IndexedDB.

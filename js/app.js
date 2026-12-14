@@ -8,7 +8,6 @@ import { sync, loadIndex } from './sync.js';
 import { prepare, ask, words, stem, conceptMap } from './search.js';
 import { RELEASE } from './version.js';
 import { swipeToClose } from './swipe.js';
-import { TYPES, ROUND, makeQuiz, mark, store, grade } from './quiz.js';
 
 const $ = (id) => document.getElementById(id);
 const DEFAULT_REPO = 'harold-rss/Berean-App-Data';
@@ -337,141 +336,14 @@ function renderLib() {
   terms = saved;
 }
 
-// ---------- Quiz ----------
-// The questions are made in js/quiz.js; this draws them. A round is ten questions.
-
-let quiz = null;  // the question maker for the current index
-const qz = { set: store.get('quiz.set', { types: ['concl', 'verse', 'tie', 'rule'], book: 0 }), round: null };
-
-function quizSetup() {
-  const s = qz.set;
-  const chips = Object.entries(TYPES).map(([t, x]) => `<button class="qtype${x.ai ? ' ai' : ''}" data-qt="${t}" aria-pressed="${s.types.includes(t)}">
-      <b>${esc(x.name)}</b><span>${esc(x.hint)}${x.ai ? '' : ` · ${quiz.pools[t]}`}</span></button>`).join('');
-  const books = quiz.books.map(([n, name]) => `<option value="${n}"${s.book === n ? ' selected' : ''}>${esc(name)}</option>`).join('');
-  const key = store.get('quiz.key', '');
-  return `<div class="qset">
-    <div class="qtypes">${chips}</div>
-    <p class="ainote${s.types.includes('own') ? '' : ' hidden'}" id="ainote"><b>AI-graded.</b> You write the answer; Claude (an AI) grades it only against Berean's doctrine, notes and verses.
-      It needs your own Anthropic API key and costs money: about 2 to 3 US cents (roughly 50c) a question. Everything else here is free and works offline.</p>
-    <label class="qkey${s.types.includes('own') ? '' : ' hidden'}" id="qkey">AI key (kept only on this device)
-      <input id="qkey-in" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." value="${esc(key)}"></label>
-    <label class="qbook">From<select id="qbook"><option value="0">All books</option>${books}</select></label>
-    <button id="q-start" class="primary">Start ${ROUND} questions</button>
-  </div>`;
-}
-
-function quizRender() {
-  if (!quiz) quiz = makeQuiz({ P, esc, inline, card, verseText });
-  const r = qz.round;
-  if (!r) { $('quiz-body').innerHTML = quizSetup(); return; }
-  if (r.done) {
-    const missed = [...new Set(r.missed)];
-    $('quiz-body').innerHTML = `<div class="qend"><p class="qscore">${r.right} of ${r.n} right</p>
-      ${missed.length ? `<h3 class="qh">Go over what you missed</h3>${missed.map(card).join('')}` : '<p class="qsub">Every one. Berean would be glad.</p>'}
-      <button id="q-again" class="primary">Another round</button><button id="q-change" class="plain">Change the questions</button></div>`;
-    return;
-  }
-  const q = r.q;
-  const head = `<div class="qbar"><span>Question ${r.n + 1} of ${ROUND}</span><span>${r.right} right</span><button id="q-stop">Stop</button></div>
-    <div class="qkind${TYPES[q.type].ai ? ' ai' : ''}">${esc(TYPES[q.type].name)}</div>`;
-  let body = `<div class="qask">${q.ask}</div>`;
-  if (q.free) {
-    body += r.graded ? quizGraded(r.graded) : r.revealed ? (r.text ? `<p class="qmine">Your words: “${esc(r.text)}”</p>` : '') : `<textarea id="q-own" class="qown" rows="4" placeholder="What Berean concluded, in your words">${esc(r.text || '')}</textarea>
-      <p class="ainote"><b>AI-graded</b> with your Anthropic key · about 2 to 3 US cents</p>
-      <button id="q-grade" class="primary"${r.busy ? ' disabled' : ''}>${r.busy ? 'Grading…' : 'Grade it'}</button>
-      <button id="q-reveal" class="plain">Show his answer without grading (free)</button>`;
-  } else {
-    body += `<div class="qchoices">${q.choices.map((c, i) => {
-      const st = r.picked == null ? '' : c.ok ? ' ok' : r.picked === i ? ' no' : ' dim';
-      const tag = r.picked == null ? '' : `<span class="qtag">${esc(c.tag)}${c.ok ? ' · his answer' : r.picked === i ? ' · your pick' : ''}</span>`;
-      return `<button class="qc${st}" data-c="${i}"${r.picked != null ? ' disabled' : ''}>${tag}<span class="qct">${c.html}</span></button>`;
-    }).join('')}</div>`;
-  }
-  if (r.picked != null || r.revealed || r.graded) {
-    const c = r.picked != null ? q.choices[r.picked] : null;
-    const verdict = c ? (c.ok ? '<p class="qok">Right.</p>' : `<p class="qno">Not this one.</p><p class="qwhy">${c.why}</p>`) : '';
-    body += `<div class="qfeed">${verdict}<h3 class="qh">What Berean found</h3>${q.answer}</div>
-      <button id="q-next" class="primary">${r.n + 1 >= ROUND ? 'See how it went' : 'Next question'}</button>`;
-  }
-  $('quiz-body').innerHTML = head + body;
-}
-
-function quizGraded(g) {
-  if (g.error) return `<p class="qno">Couldn't grade it.</p><p class="qwhy">${esc(g.error)}</p>`;
-  const say = { got_it: ['qok', 'You have it.'], partly: ['qpart', 'Partly.'], missed: ['qno', 'Not yet.'] }[g.verdict] || ['qpart', ''];
-  const list = (head, xs) => (xs && xs.length ? `<h4>${head}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
-  return `<div class="qgrade"><p class="${say[0]}">${say[1]}</p><p class="qmine">“${esc(qz.round.text)}”</p>
-    ${list('You caught', g.got)}${list('You missed', g.missed)}${list('Not in his finding', g.beyond)}
-    ${g.note ? `<p class="qwhy">${esc(g.note)}</p>` : ''}<p class="ainote">AI-graded by Claude, against Berean's own words only.</p></div>`;
-}
-
-function quizNext() {
-  const r = qz.round;
-  Object.assign(r, { picked: null, revealed: false, graded: null, text: '', busy: false });
-  r.q = quiz.next(qz.set.types, qz.set.book, r.seen);
-  if (!r.q) { if (r.n) r.done = true; else { qz.round = null; toast('Nothing to ask from that book with those question types.'); } quizRender(); return; }
-  r.seen.add(r.q.key);
-  quizRender();
-  window.scrollTo(0, 0);
-}
-
-function quizStart() {
-  if (!qz.set.types.length) { toast('Pick at least one kind of question.'); return; }
-  if (qz.set.types.includes('own') && !store.get('quiz.key', '')) { toast('In your own words needs your AI key, or switch it off.'); return; }
-  qz.round = { n: 0, right: 0, missed: [], seen: new Set() };
-  quizNext();
-}
-
-function quizClick(e) {
-  const r = qz.round;
-  const t = e.target.closest('button');
-  if (!t) return;
-  if (t.dataset.qt) {
-    const s = qz.set, k = t.dataset.qt;
-    s.types = s.types.includes(k) ? s.types.filter((x) => x !== k) : [...s.types, k];
-    store.set('quiz.set', s);
-    t.setAttribute('aria-pressed', s.types.includes(k));
-    $('ainote').classList.toggle('hidden', !s.types.includes('own'));
-    $('qkey').classList.toggle('hidden', !s.types.includes('own'));
-    return;
-  }
-  if (t.id === 'q-start') return quizStart();
-  if (t.id === 'q-again') return quizStart();
-  if (t.id === 'q-change' || t.id === 'q-stop') { qz.round = null; quizRender(); return; }
-  if (!r || !r.q) return;
-  if (t.dataset.c != null && r.picked == null) {
-    r.picked = +t.dataset.c;
-    const ok = r.q.choices[r.picked].ok;
-    mark(r.q.key, ok);
-    if (ok) r.right++; else r.missed.push(r.q.id);
-    quizRender();
-    return;
-  }
-  if (t.id === 'q-reveal') { r.text = $('q-own').value; r.revealed = true; r.missed.push(r.q.id); quizRender(); return; }
-  if (t.id === 'q-grade') {
-    const text = $('q-own').value.trim();
-    if (!text) { toast('Write your answer first.'); return; }
-    r.text = text; r.busy = true; quizRender();
-    const it = P.items[r.q.id];
-    grade(store.get('quiz.key', ''), it, r.q.shown.map((k) => [k, verseText(k)]), text)
-      .then((g) => { r.graded = g; const ok = g.verdict === 'got_it'; mark(r.q.key, ok); if (ok) r.right++; else r.missed.push(r.q.id); })
-      .catch((err) => { r.graded = { error: err.message || String(err) }; r.missed.push(r.q.id); })
-      .finally(() => { r.busy = false; if (qz.round === r) quizRender(); });
-    return;
-  }
-  if (t.id === 'q-next') { r.n++; if (r.n >= ROUND) { r.done = true; quizRender(); window.scrollTo(0, 0); } else quizNext(); }
-}
-
 // ---------- views ----------
 
 function show(view) {
-  for (const v of ['ask', 'lib', 'quiz', 'setup']) $(v).classList.toggle('hidden', v !== view);
+  for (const v of ['ask', 'lib', 'setup']) $(v).classList.toggle('hidden', v !== view);
   $('bar').classList.toggle('hidden', view === 'setup');
   $('lib-btn').classList.toggle('on', view === 'lib');
-  $('quiz-btn').classList.toggle('on', view === 'quiz');
   document.body.classList.toggle('on-ask', view === 'ask');
   if (view === 'lib') renderLib();
-  if (view === 'quiz') quizRender();
 }
 
 // ---------- detail sheet ----------
@@ -631,7 +503,6 @@ async function load() {
   const idx = await loadIndex();
   if (!idx) return false;
   P = prepare(idx);
-  quiz = null; // a new index: the next question is made from it
   renderHome();
   return true;
 }
@@ -688,12 +559,6 @@ function wire() {
     $('ask-in').focus();
   });
   $('lib-btn').addEventListener('click', () => { closeSheets(); show('lib'); history.pushState({ view: 'lib' }, ''); });
-  $('quiz-btn').addEventListener('click', () => { closeSheets(); show('quiz'); history.pushState({ view: 'quiz' }, ''); });
-  $('quiz-body').addEventListener('click', quizClick);
-  $('quiz-body').addEventListener('change', (e) => {
-    if (e.target.id === 'qbook') { qz.set.book = +e.target.value; store.set('quiz.set', qz.set); }
-    if (e.target.id === 'qkey-in') store.set('quiz.key', e.target.value.trim());
-  });
   $('lib-tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) { libTab = b.dataset.tab; renderLib(); }
@@ -778,7 +643,6 @@ function wire() {
     }
     closeSheets();
     if (s.view === 'lib') show('lib');
-    else if (s.view === 'quiz') show('quiz');
     else { show('ask'); runAsk(s.q || '', false); }
   });
 }
