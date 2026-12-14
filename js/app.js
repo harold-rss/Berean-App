@@ -341,7 +341,8 @@ function renderLib() {
 // The questions are made in js/quiz.js; this draws them. A round is ten questions.
 
 let quiz = null;  // the question maker for the current index
-const qz = { set: store.get('quiz.set', { types: ['concl', 'verse', 'tie', 'rule'], book: 0 }), round: null };
+const qz = { set: store.get('quiz.set', { types: ['concl', 'verse'], book: 0 }), round: null };
+qz.set.types = qz.set.types.filter((t) => TYPES[t]); // a kind that was dropped ("Which principle", 2026-12-14)
 
 function quizSetup() {
   const s = qz.set;
@@ -361,7 +362,7 @@ function quizSetup() {
 }
 
 function quizRender() {
-  if (!quiz) quiz = makeQuiz({ P, esc, inline, card, verseText });
+  if (!quiz) quiz = makeQuiz({ P, esc, inline, card, verseText, passage });
   const r = qz.round;
   if (!r) { $('quiz-body').innerHTML = quizSetup(); return; }
   if (r.done) {
