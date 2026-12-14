@@ -62,12 +62,9 @@ meaning; top-level `nnfp` fingerprints the notes they came from).
   most chips), ~10% navy (ink, outlines, hard shadows, stripes). The "Day: orange is the champion" block ends `css/app.css`.
 
 - Quiz (Harold, 2026-12-14): learn what Berean found; **only his own doctrines, findings, links and R principles, nothing
-  from outside**. `js/quiz.js` makes three offline kinds from the index (verses → doctrine, finding → verse, doctrine → linked
-  doctrine, the last marked Harder and off by default); wrong choices are his own look-alikes (`nn`, same book/topic), never one he linked or that
-  cites the shown verses. Readable or not asked (Harold, 2026-12-14, "sooo confusing"): `clean()` drops brackets of refs and
-  note numbers whole; a text that still needs a ref or D/Q/R number to read, or runs past ~480 characters, is skipped. Every
-  question says where it comes from (passage and session, or topic and book). "Which principle was at work?" was dropped:
-  his R principles are abstract and several fit one finding. Missed questions come back first (`quiz.stats` in localStorage). After each answer: why, then his
+  from outside**. `js/quiz.js` makes four offline kinds from the index (verses → doctrine, finding → verse, doctrine → linked
+  doctrine, finding → hidden R); wrong choices are his own look-alikes (`nn`, same book/topic), never one he linked or that
+  cites the shown verses. Missed questions come back first (`quiz.stats` in localStorage). After each answer: why, then his
   own card and verses. "In your own words" is the one AI mode: Claude grades against his doctrine only, with Harold's own
   Anthropic key (`quiz.key`, on the device), called straight from the browser; marked AI-graded and costing money.
 

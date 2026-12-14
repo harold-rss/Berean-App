@@ -457,4 +457,3 @@ html.night .qc.ok { background: var(--cream); color: var(--navy); }
 html.night .qc.ok .qtag { color: var(--navy); }
 html.night .qok { color: var(--cream); }
 html.night .qtitle { text-shadow: var(--head-shadow); }
-.qfrom { font: 700 .8rem var(--body); letter-spacing: .03em; color: var(--soft); margin: -4px 2px 8px; }
