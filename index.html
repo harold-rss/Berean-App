@@ -34,10 +34,10 @@
   <main id="ask" class="page hidden">
     <div class="sky">
       <p id="sky-line" class="sky-line">Ask what Berean has learned</p>
-      <form id="ask-form" class="ask-form" autocomplete="off">
+      <div class="qr-slot"><form id="ask-form" class="ask-form" autocomplete="off">
         <textarea id="ask-in" rows="1" placeholder="Your question, a verse or D12" enterkeyhint="search" aria-label="Your question"></textarea>
         <button class="go" aria-label="Ask"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      </form>
+      </form></div>
     </div>
     <div id="home" class="home"></div>
     <div id="results" class="results"></div>
@@ -45,12 +45,12 @@
 
   <!-- Library -->
   <main id="lib" class="page hidden">
-    <nav id="lib-tabs" class="tabs">
+    <div class="qr-slot"><nav id="lib-tabs" class="tabs">
       <button data-tab="d" class="on">Doctrines</button>
       <button data-tab="r">Reasoning</button>
       <button data-tab="q">Questions</button>
       <button data-tab="a">Answers</button>
-    </nav>
+    </nav></div>
     <div id="lib-body"></div>
   </main>
 

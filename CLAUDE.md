@@ -60,6 +60,8 @@ meaning; top-level `nnfp` fingerprints the notes they came from).
   phone in dark mode from force-darkening Day (Chrome's Auto Dark Theme). "light dark" did not stop it (2026-12-10).
 - Day is orange-led, 60-30-10 (Harold, 2026-12-10: "day champion orange more"): ~60% cream page, ~30% orange (bar, sky,
   most chips), ~10% navy (ink, outlines, hard shadows, stripes). The "Day: orange is the champion" block ends `css/app.css`.
+- Quick return (Harold, 2026-12-16): far down a long list, scrolling up brings the ask box (Ask) or the tabs (Library)
+  back, fixed under the bar; scrolling down or the top of the page puts it back in place. `quickReturn` in js/app.js.
 
 ## Layout
 - `js/search.js`: words, stems, refs, prepare (links both ways, idf), ask (score, spread, group).

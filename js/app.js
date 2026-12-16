@@ -647,12 +647,45 @@ function wire() {
   });
 }
 
+// ---------- quick return ----------
+// Far down a long list, scrolling up brings the ask box (Ask) or the tabs (Library) back, fixed under the bar;
+// scrolling down tucks it away again. Its slot keeps its height meanwhile, so nothing jumps.
+function quickReturn() {
+  let lastY = window.scrollY;
+  let held = null;
+  const drop = () => {
+    if (!held) return;
+    held.classList.remove('qr');
+    held.parentElement.style.height = '';
+    held = null;
+  };
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    const dy = y - lastY;
+    if (Math.abs(dy) < 6) return;
+    lastY = y;
+    const target = !$('ask').classList.contains('hidden') ? $('ask-form')
+      : !$('lib').classList.contains('hidden') ? $('lib-tabs') : null;
+    if (held && held !== target) drop();
+    if (!target) return;
+    const slot = target.parentElement;
+    const below = slot.getBoundingClientRect().bottom < 0;
+    if (!below) { drop(); return; }
+    if (dy < 0 && !held) {
+      slot.style.height = slot.offsetHeight + 'px';
+      target.classList.add('qr');
+      held = target;
+    } else if (dy > 0 && held && !held.contains(document.activeElement)) drop();
+  }, { passive: true });
+}
+
 // ---------- start ----------
 
 async function start() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   applyTheme(savedTheme());
   wire();
+  quickReturn();
   showRelease();
   cfg = await db.meta.get('cfg');
   const have = await load();

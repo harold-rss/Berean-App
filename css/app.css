@@ -394,3 +394,14 @@ html:not(.night) .chip.c0, html:not(.night) .chip.c2, html:not(.night) .chip.c4 
 html:not(.night) .chip.c1 { background: var(--navy); box-shadow: 3px 3px 0 var(--orange); }
 html:not(.night) .chip.c0 b, html:not(.night) .chip.c2 b, html:not(.night) .chip.c4 b { background: var(--cream); color: var(--navy); }
 html:not(.night) .sheet { border-top-color: var(--orange); }
+
+/* Quick return (Harold, 2026-12-16: "when I scroll up in a long list, show the top menu"): far down a long
+   list, a flick up brings the ask box (Ask) or the tabs (Library) back under the bar; scrolling down tucks it
+   away. Its slot keeps its height so the page never jumps. `quickReturn` in js/app.js. */
+.qr-slot { position: relative; }
+.qr { position: fixed !important; z-index: 9; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 22px);
+  left: max(16px, calc(50% - 344px)); right: max(16px, calc(50% - 344px)); margin: 0 !important;
+  animation: qr-in .16s ease-out; }
+.tabs.qr { top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 18px); padding: 8px; border-radius: 22px;
+  background: var(--bg); box-shadow: 4px 4px 0 var(--ink); border: 2px solid var(--ink); }
+@keyframes qr-in { from { transform: translateY(-24px); opacity: 0; } }
