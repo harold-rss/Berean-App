@@ -384,6 +384,7 @@ function fit() {
 // Built once per tab, and a topic's doctrines only when it is opened: over a thousand cards
 // at once made the Library slow, and rebuilding it on Back lost the open topic and your place.
 function renderLib() {
+  if (!P) { $('lib-body').innerHTML = '<div class="lines skel" aria-hidden="true"><span></span><span></span><span></span></div>'; return; }
   if (renderLib.tab === libTab && renderLib.P === P) return;
   renderLib.tab = libTab; renderLib.P = P;
   for (const b of $('lib-tabs').children) {
@@ -480,13 +481,13 @@ function itemDetail(id) {
     case 'd':
       parts.push(`<h2>D${it.n}. ${inline(it.text, it.b)}</h2>`);
       if (it.sure) parts.push(`<span class="sure">${esc(it.sure)}</span>`);
-      if (it.refs) parts.push(`<h3>Refs</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
+      if (it.refs) parts.push(`<h3>Verses</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
       parts.push(versesOf(it.v));
       if (it.notes) parts.push(`<h3>His notes</h3><div class="prose">${block(it.notes, it.b)}</div>`);
       break;
     case 'r':
       parts.push(`<h2>R${it.n}. ${inline(it.text, it.b)}</h2>`);
-      if (it.refs) parts.push(`<h3>Refs</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
+      if (it.refs) parts.push(`<h3>Verses</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
       parts.push(versesOf(it.v));
       if (it.notes) parts.push(`<h3>His notes</h3><div class="prose">${block(it.notes, it.b)}</div>`);
       break;
@@ -758,7 +759,7 @@ function wire() {
     if (!was) history.pushState({ view: 'ask', q: '' }, '');
     if (matchMedia('(hover: hover)').matches) $('ask-in').focus(); // not on a phone: the keyboard would jump up
   });
-  $('lib-btn').addEventListener('click', () => { if (P) goLib(); });
+  $('lib-btn').addEventListener('click', () => goLib());
   $('lib-tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) libTo(b.dataset.tab);

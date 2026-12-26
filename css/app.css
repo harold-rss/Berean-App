@@ -430,6 +430,7 @@ html.night .topic:not([open]) > summary .tname, html.night .group > .count { tex
   .stat span { font-size: var(--t-s); }
   .tabs button { font-size: 1rem; }
   .tries { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .try span { -webkit-line-clamp: 3; }
   .cmap-sec > h2 { justify-content: center; }
 }
 @media (min-width: 900px) {

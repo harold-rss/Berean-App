@@ -43,7 +43,7 @@ for (const s of specs) {
   const t0 = performance.now(); f.src = P.get('app') || '../index.html';
   await new Promise((r) => { f.onload = r; });
   const W = f.contentWindow, d = W.document; W.addEventListener('error', (e) => log('ERROR ' + e.message)); W.addEventListener('unhandledrejection', (e) => log('REJECT ' + e.reason));
-  for (let i = 0; i < 200 && d.querySelectorAll('main:not(.hidden)').length === 0; i++) await sleep(25);
+  for (let i = 0; i < 200 && !d.querySelector('.stats:not(.skel), #setup:not(.hidden)'); i++) await sleep(25);
   log(`${s} ready ${Math.round(performance.now() - t0)} ms`); await d.fonts.ready;
   if (w < 700) { try{const sh=new W.CSSStyleSheet();sh.replaceSync('::-webkit-scrollbar{display:none}');d.adoptedStyleSheets=[sh];}catch(e){} }
   for (const st of steps.split(';').filter(Boolean)) {
