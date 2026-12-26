@@ -45,7 +45,7 @@ for (const s of specs) {
   const W = f.contentWindow, d = W.document; W.addEventListener('error', (e) => log('ERROR ' + e.message)); W.addEventListener('unhandledrejection', (e) => log('REJECT ' + e.reason));
   for (let i = 0; i < 200 && d.querySelectorAll('main:not(.hidden)').length === 0; i++) await sleep(25);
   log(`${s} ready ${Math.round(performance.now() - t0)} ms`); await d.fonts.ready;
-  if (w < 700) { const c = d.createElement('style'); c.textContent = '::-webkit-scrollbar{display:none}'; d.head.append(c); }
+  if (w < 700) { try{const sh=new W.CSSStyleSheet();sh.replaceSync('::-webkit-scrollbar{display:none}');d.adoptedStyleSheets=[sh];}catch(e){} }
   for (const st of steps.split(';').filter(Boolean)) {
     const i = st.indexOf(':'), k = st.slice(0, i), v = st.slice(i + 1);
     try {
