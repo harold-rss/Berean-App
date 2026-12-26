@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>lab</title>
 <style>body{margin:0;background:#888;font:12px monospace}#f{display:flex;gap:12px;align-items:flex-start}iframe{border:0;flex:none;background:#fff}pre{background:#fff;margin:8px 0 0;padding:8px;white-space:pre-wrap}</style>
-<div id="f"></div><pre id="out">working</pre>
+<div id="f" aria-hidden="true"></div><pre id="out">working</pre>
 <script type="module">
 import { makeIndex } from './data.js';
 // ?frame=WxH|day or night|step;step  (repeat). Steps: type:x  click:css  scroll:y  in:css@y  wait:ms  key:css@Key  focus:css  nodata
@@ -45,6 +45,7 @@ for (const s of specs) {
   const W = f.contentWindow, d = W.document; W.addEventListener('error', (e) => log('ERROR ' + e.message)); W.addEventListener('unhandledrejection', (e) => log('REJECT ' + e.reason));
   for (let i = 0; i < 200 && d.querySelectorAll('main:not(.hidden)').length === 0; i++) await sleep(25);
   log(`${s} ready ${Math.round(performance.now() - t0)} ms`); await d.fonts.ready;
+  if (w < 700) { const c = d.createElement('style'); c.textContent = '::-webkit-scrollbar{display:none}'; d.head.append(c); }
   for (const st of steps.split(';').filter(Boolean)) {
     const i = st.indexOf(':'), k = st.slice(0, i), v = st.slice(i + 1);
     try {
