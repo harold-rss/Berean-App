@@ -24,13 +24,26 @@ let mapAt = { q: null, r: null, pick: 0, more: false }; // the concept map's que
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function toast(msg, ms = 2600) {
+// A short note at the bottom. With an action it gets a button and stays until it is used.
+function toast(msg, ms = 2600, action = null) {
   const t = $('toast');
   t.textContent = msg;
+  if (action) {
+    const b = document.createElement('button');
+    b.textContent = action.label;
+    b.addEventListener('click', () => { t.classList.add('hidden'); action.run(); });
+    t.append(b);
+  }
   t.classList.remove('hidden');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.add('hidden'), ms);
+  if (ms) toast.t = setTimeout(() => t.classList.add('hidden'), ms);
 }
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)'); // the phone's "remove animations"
+const wide = matchMedia('(min-width: 1000px)');              // details open beside the page, not over it
+const railed = matchMedia('(max-width: 700px)');             // the concept map runs down one line
+const say = (msg) => { $('live').textContent = msg; };       // read out by a screen reader
+const num = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); // 2 935, never split over two lines
 
 const KIND = { d: 'Doctrine', r: 'Reasoning', q: 'Question', a: 'Answer', f: 'Finding', t: 'Topic' };
 
@@ -73,7 +86,7 @@ function inline(text, defBook) {
       known = p.keys.map((k) => k.replace(/^.+? (\d+:\d+)$/, `${ab} $1`)).filter((k) => P.index.verses[k]);
     }
     html += known.length
-      ? `<a class="ref" data-v="${esc(known.join('|'))}">${esc(p.text)}</a>`
+      ? `<a class="ref" role="button" tabindex="0" data-v="${esc(known.join('|'))}">${esc(p.text)}</a>`
       : esc(p.text);
   }
   return html;
@@ -88,12 +101,12 @@ function plain(s, defBook) {
     });
   }
   h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<i class="w">$1</i>');
-  h = h.replace(/\b([DR])(\d+)\b/g, (m, k, n) => (P.items[k + n] ? `<a class="lk" data-id="${k + n}">${m}</a>` : m));
+  h = h.replace(/\b([DR])(\d+)\b/g, (m, k, n) => (P.items[k + n] ? `<a class="lk" role="button" tabindex="0" data-id="${k + n}">${m}</a>` : m));
   h = h.replace(/(^|[^\w-])(?:([1-3]?\s?[A-Z][a-z]+)\s)?Q(\d+)\b/g, (m, pre, b, n) => {
     const bn = b ? P.refs.lookup(b) : defBook;
     const id = bn && `${P.refs.abbr.get(bn)} Q${n}`;
     if (!id || !P.items[id]) return m;
-    return `${pre}<a class="lk" data-id="${esc(id)}">${b ? b + ' ' : ''}Q${n}</a>`;
+    return `${pre}<a class="lk" role="button" tabindex="0" data-id="${esc(id)}">${b ? b + ' ' : ''}Q${n}</a>`;
   });
   return h;
 }
@@ -124,25 +137,26 @@ function block(text, defBook) {
 function vlist(keys, n = 3) {
   const ks = keys.filter((k) => P.index.verses[k]).slice(0, n);
   if (!ks.length) return '';
-  return `<div class="vlist">${ks.map((k) => `<div class="vfull"><a class="vr ref" data-v="${esc(k)}">${esc(k)}</a><p class="vt">${esc(verseText(k))}</p></div>`).join('')}</div>`;
+  return `<div class="vlist">${ks.map((k) => `<div class="vfull"><a class="vr ref" role="button" tabindex="0" data-v="${esc(k)}">${esc(k)}</a><p class="vt">${esc(verseText(k))}</p></div>`).join('')}</div>`;
 }
 
 function card(id) {
   const it = P.items[id];
   const open = `class="card k-${it.k}" data-id="${esc(id)}"`;
+  const tag = (t) => `<button class="id" aria-label="Open ${esc(t)}">${esc(t)}</button>`;
   switch (it.k) {
-    case 'd': return `<div ${open}><div class="meta"><span class="id">D${it.n}</span><span>${esc(it.topic)}</span>${it.sure ? `<span class="sure">${esc(it.sure)}</span>` : ''}</div>
-      <div class="body">${inline(it.text, it.b)}</div>${it.refs ? `<div class="refs">${inline(it.refs, it.b)}</div>` : ''}${vlist(it.v)}</div>`;
-    case 'r': return `<div ${open}><div class="meta"><span class="id">R${it.n}</span><span>${esc(it.state)}</span></div>
-      <div class="body">${inline(it.text, it.b)}</div></div>`;
-    case 'a': return `<div ${open}><div class="meta"><span class="id">${title(id)}</span><span>asked</span></div>
-      <div class="body">${inline(it.asked, null)}</div></div>`;
-    case 'f': return `<div ${open}><div class="meta"><span class="id">Session ${it.s}</span><span>${esc(passage(it))}</span><span>finding ${it.i}</span></div>
-      <div class="body clamp">${inline(it.text.replace(/^\*\*\d+\.\s*/, '**'), it.b)}</div></div>`;
-    case 'q': return `<div ${open}><div class="meta"><span class="id">${esc(id)}</span><span>${esc(it.kind)}</span></div>
-      <div class="body clamp">${inline(it.text, it.b)}</div></div>`;
-    case 't': return `<div ${open}><div class="meta"><span class="id">Topic</span><span>${it.l.length} doctrines</span></div>
-      <div class="body">${esc(it.text)}</div></div>`;
+    case 'd': return `<article ${open}><div class="meta">${tag(`D${it.n}`)}<span class="tp">${esc(it.topic)}</span>${it.sure ? `<span class="sure">${esc(it.sure)}</span>` : ''}</div>
+      <div class="body">${inline(it.text, it.b)}</div>${it.refs ? `<div class="refs">${inline(it.refs, it.b)}</div>` : ''}${vlist(it.v)}</article>`;
+    case 'r': return `<article ${open}><div class="meta">${tag(`R${it.n}`)}<span>${esc(it.state)}</span></div>
+      <div class="body">${inline(it.text, it.b)}</div></article>`;
+    case 'a': return `<article ${open}><div class="meta">${tag(title(id))}<span>asked</span></div>
+      <div class="body">${inline(it.asked, null)}</div></article>`;
+    case 'f': return `<article ${open}><div class="meta">${tag(`Session ${it.s}`)}<span>${esc(passage(it))}</span><span>finding ${it.i}</span></div>
+      <div class="body clamp">${inline(it.text.replace(/^\*\*\d+\.\s*/, '**'), it.b)}</div></article>`;
+    case 'q': return `<article ${open}><div class="meta">${tag(id)}<span>${esc(it.kind)}</span></div>
+      <div class="body clamp">${inline(it.text, it.b)}</div></article>`;
+    case 't': return `<article ${open}><div class="meta">${tag('Topic')}<span>${it.l.length} ${it.l.length === 1 ? 'doctrine' : 'doctrines'}</span></div>
+      <div class="body">${esc(it.text)}</div></article>`;
     default: return '';
   }
 }
@@ -154,33 +168,59 @@ function verseChip(key) {
 // ---------- Ask ----------
 
 function renderHome() {
-  const it = Object.values(P.items);
-  const n = (k) => it.filter((x) => x.k === k).length;
-  const topicsHtml = Object.entries(P.items).filter(([, x]) => x.k === 't')
+  const all = Object.entries(P.items);
+  const n = (k) => all.filter(([, x]) => x.k === k).length;
+  const stat = (k, one, many) => { const c = n(k); return `<button class="stat" data-lib="${k}"><b>${num(c).replace(/\u00a0/g, ' ')}</b><span>${c === 1 ? one : many}</span></button>`; };
+  // A few questions he has answered, to start from; a different three each day.
+  const asked = all.filter(([, x]) => x.k === 'a' && x.asked).map(([, x]) => x.asked.trim());
+  const day = Math.floor(Date.now() / 864e5) * 3;
+  const three = asked.length > 3 ? [0, 1, 2].map((i) => asked[(day + i) % asked.length]) : asked;
+  const topics = all.filter(([, x]) => x.k === 't')
     .map(([id, x], i) => `<button class="chip c${i % 5}" data-id="${esc(id)}">${esc(x.text)}<b>${x.l.length}</b></button>`).join('');
-  $('home').innerHTML = `<p class="count">${n('d')} doctrines, ${n('r')} principles, ${n('q')} questions and ${n('f')} findings, joined by ${Object.keys(P.index.verses).length} verses.</p>
-    <div class="chips">${topicsHtml}</div>`;
+  $('home').innerHTML = `<div class="stats">${stat('d', 'doctrine', 'doctrines')}${stat('r', 'principle', 'principles')}${stat('q', 'question', 'questions')}${stat('a', 'answer', 'answers')}</div>
+    <p class="count">Drawn from ${num(n('f'))} findings and ${num(Object.keys(P.index.verses).length)} verses.</p>
+    ${three.length ? `<section class="group"><h2>He has answered</h2><div class="tries">${three.map((q) => `<button class="try" data-ask="${esc(q)}"><span>${esc(q.replace(/\*\*|`/g, ''))}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`).join('')}</div></section>` : ''}
+    ${topics ? `<section class="group"><h2>By topic</h2><div class="chips">${topics}</div></section>` : ''}`;
+  $('home').removeAttribute('aria-busy');
+}
+
+// The history: each question asked is one Back step. While you type, one entry follows the text;
+// Enter settles it, and the next question gets an entry of its own.
+function keep(q, push, live) {
+  if (!push && !live) return;
+  const now = history.state || {};
+  if (now.sheet) closeSheets(); // a new question with the side panel open (PC)
+  const state = live ? { view: 'ask', q, live: true } : { view: 'ask', q };
+  if (now.live || now.sheet) history.replaceState(state, '');
+  else if (now.view !== 'ask' || now.q !== q) history.pushState(state, '');
 }
 
 function runAsk(q, push = true, live = false) {
   q = q.trim();
+  if (!P) return; // still opening his notes; start() asks again
   if (!live) $('ask-in').value = q; // while typing, the box is left exactly as typed
   fit();
+  const first = !here.q; // from the home screen
+  here.q = q;
   document.body.classList.toggle('asked', !!q);
-  if (!q) { terms = null; $('results').innerHTML = ''; $('home').classList.remove('hidden'); return; }
+  $('ask-clear').hidden = !$('ask-in').value;
+  document.title = q ? `${q.length > 60 ? q.slice(0, 60) + '…' : q} · Berean` : 'Berean';
+  if (!q) { terms = null; mapAt.q = null; $('results').innerHTML = ''; $('home').classList.remove('hidden'); keep(q, push, live); return; }
   const r = ask(P, q);
   terms = r.terms;
   $('home').classList.add('hidden');
   const g = r.groups;
-  const sec = (name, list, f) => (list.length ? `<section class="group"><h2>${name}</h2>${list.map(f).join('')}</section>` : '');
+  const sec = (name, list, f) => (list.length ? `<section class="group"><h2>${name} <small>${list.length}</small></h2>${list.map(f).join('')}</section>` : '');
   let html = '';
   // The concept map: your words, the concept he can answer, what ties to it, the verses.
   if (mapAt.q !== q) { mapAt.pick = 0; mapAt.more = false; }
   mapAt.q = q; mapAt.r = r;
-  html += `<section class="group cmap-sec" id="cmap-sec">${mapHtml()}</section>`;
+  const map = mapHtml();
+  if (map) html += `<section class="group cmap-sec" id="cmap-sec">${map}</section>`;
   // Everything else waits behind one button, so the map fills the screen (Harold, 2026-12-11).
   let more = sec('Doctrines', g.d, (x) => card(x.id));
-  more += g.v.length ? `<section class="group"><h2>Verses it lights up</h2><div class="verses">${g.v.map((x) => verseChip(x.key)).join('')}</div></section>` : '';
+  more += g.v.length ? `<section class="group"><h2>Verses it lights up <small>${g.v.length}</small></h2><div class="verses">${g.v.map((x) => verseChip(x.key)).join('')}</div></section>` : '';
   more += sec('His answers', g.a, (x) => card(x.id));
   more += sec('From his sessions', g.f, (x) => card(x.id));
   more += sec('Reasoning', g.r, (x) => card(x.id));
@@ -191,10 +231,14 @@ function runAsk(q, push = true, live = false) {
   if (more) html += hasMap
     ? `<button class="more-btn" id="more-btn" aria-expanded="${mapAt.more}">${mapAt.more ? 'Hide' : 'Show'} all ${n} results</button><div id="more"${mapAt.more ? '' : ' hidden'}>${more}</div>`
     : more;
-  $('results').innerHTML = html || '<p class="none">Nothing in his notes shares words with that. Try other words, a verse (Gen 1:27) or a doctrine number (D12).</p>';
-  if (push) history.pushState({ view: 'ask', q }, '');
-  else if (live) history.replaceState({ view: 'ask', q }, '');
+  $('results').innerHTML = more || hasMap ? html : `<div class="none"><h2>No match</h2>
+    <p>No note of his shares words with that. Try other words, a verse like Gen 1:27, or a doctrine number like D12.</p></div>`;
+  say(n ? `${n} results` : 'Nothing found');
+  keep(q, push, live);
   if (!live) window.scrollTo(0, 0);
+  // The levels light up one after the other, but not on every key as you type.
+  if ((!live || first) && !calm.matches) $('cmap')?.classList.add('enter');
+  fitGrow();
   drawMap();
 }
 
@@ -213,33 +257,63 @@ function mapHtml() {
     : t.s || t.ref
     ? `<span class="mt${t.hit ? ' hit' : ''}${t.down ? ' dn' : ''}" data-lv="${lv}"${t.s ? ` data-s="${esc(t.s)}"` : ''}${t.q && t.q !== t.s ? ` data-q="${esc(t.q)}" title="Related to your word"` : ''}${t.ref ? ` data-ref="${esc(t.ref.join('|'))}"` : ''}>${esc(t.t)}</span>`
     : esc(t.t));
+  // A question mark or comma stays on the line of the boxed word before it.
+  const line = (toks, lv) => {
+    let out = '';
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i], next = toks[i + 1];
+      const boxed = t.hit || t.ref || t.cue;
+      const p = boxed && next && !next.s && !next.ref && !next.cue ? next.t.match(/^[^\s\w]+/)?.[0] : null;
+      if (!p) { out += tok(t, lv); continue; }
+      out += `<span class="nb">${tok(t, lv)}${esc(p)}</span>${esc(next.t.slice(p.length))}`;
+      i++;
+    }
+    return out;
+  };
   const c = m.concept;
-  const grow = '<span class="mgrow" role="button" tabindex="0" aria-label="Show all of it" data-grow>+</span>';
-  const swap = m.cands.length > 1 ? `<span class="mswap">or${m.cands.map((id, i) => i === m.pick ? ''
+  const grow = (name) => `<button class="mgrow" aria-expanded="false" aria-label="Show all of ${esc(name)}" data-grow>+</button>`;
+  const swap = m.cands.length > 1 ? `<span class="mswap"><span>or</span>${m.cands.map((id, i) => i === m.pick ? ''
     : `<button class="mchip" data-pick="${i}" title="${esc(clip(MAIN_TEXT(P.items[id]), 200))}">${esc(TAG(id))}: ${esc(clip(MAIN_TEXT(P.items[id]), 34))}</button>`).join('')}</span>` : '';
+  // Why a card is here, in words: seen on a phone (where no lines are drawn) and read out by a screen reader.
+  const wordOf = new Map();
+  for (const t of [...m.q, ...(c ? c.toks : [])]) if (t.s && !wordOf.has(t.s)) wordOf.set(t.s, t.t.toLowerCase());
+  const shares = (x) => [...new Set([...x.up, ...x.qup].map((w) => wordOf.get(w) || w))];
+  const bit = (k, t) => `<span class="wy ${k}">${t}</span>`;
+  const why = (bits) => (bits.length ? `<p class="mwhy">${bits.join(' ')}</p>` : '');
+  const words3 = (x) => (shares(x).length ? [bit('w', `shares ${esc(shares(x).join(', '))}`)] : []);
+  const why3 = (x) => why([...(x.linked === 'link' ? [bit('c', 'linked in his notes')] : x.linked ? [bit('m', 'close in meaning')] : []), ...words3(x)]);
+  const why4 = (x) => why([...(x.from.length ? [bit('c', `cited by ${esc(x.from.map(TAG).join(', '))}`)] : x.fromConcept ? [bit('c', `cited by ${esc(TAG(c.id))}`)] : x.named ? [bit('c', 'you named it')] : []), ...words3(x)]);
   return `<h2>How your words connect</h2>
     <div class="cmap" id="cmap"><svg class="mlines" aria-hidden="true"></svg>
-    <div class="mlv mq"><span class="mlab">You asked</span><p>${m.q.map((t) => tok(t, 1)).join('')}</p></div>
-    ${c ? `<div class="mlv mc"><div class="mlab">${m.meaning ? 'Close in meaning' : m.nearest ? 'Nearest concept' : 'He can answer this'}${swap}</div>
-      <button class="mcon k-${P.items[c.id].k}" data-id="${esc(c.id)}" data-lv="2"${c.named ? ' data-named="1"' : ''}><b class="mtag">${esc(TAG(c.id))}</b> ${c.toks.map((t) => tok(t, 2)).join('')}</button></div>`
-      : '<div class="mlv mc"><span class="mlab">No concept he has answered uses these words yet</span></div>'}
-    ${m.mid.length ? `<div class="mlv mrow">${m.mid.map((x) => {
+    <div class="mlv mq"><h3 class="mlab">You asked</h3><p>${line(m.q, 1)}</p></div>
+    ${c ? `<div class="mlv mc"><div class="mtop"><h3 class="mlab">${m.called ? 'You named this' : m.meaning ? 'Close in meaning' : m.nearest ? 'Nearest concept' : 'He can answer this'}</h3>${swap}</div>
+      <button class="mcon k-${P.items[c.id].k}" data-id="${esc(c.id)}" data-lv="2"${c.named ? ' data-named="1"' : ''}><b class="mtag">${esc(TAG(c.id))}</b> ${line(c.toks, 2)}</button></div>`
+      : '<div class="mlv mc"><p class="mlab">No concept he has answered uses these words yet</p></div>'}
+    ${m.mid.length ? `<div class="mlv"><h3 class="mlab step">Tied to it</h3><div class="mrow">${m.mid.map((x) => {
       const it = P.items[x.id];
-      return `<div role="button" tabindex="0" class="mn k-${it.k}" data-id="${esc(x.id)}" data-lv="3" data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.linked ? ` data-link="${x.linked}"` : ''}>
-        <span class="mhead"><b class="mtag">${esc(TAG(x.id))}${it.k === 'd' && it.topic ? ` · ${esc(it.topic)}` : ''}</b>${grow}</span><span class="mtx">${esc(clip(MAIN_TEXT(it), 400))}</span></div>`;
-    }).join('')}</div>` : ''}
-    ${m.bot.length ? `<div class="mlv mrow">${m.bot.map((x) => `<div role="button" tabindex="0" class="mn v" data-v="${esc(x.key)}" data-lv="4" data-from="${esc(x.from.join('|'))}"
+      return `<article class="mn k-${it.k}" data-id="${esc(x.id)}" data-lv="3" data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.linked ? ` data-link="${x.linked}"` : ''}>
+        <div class="mhead"><button class="mtag">${esc(TAG(x.id))}${it.k === 'd' && it.topic ? ` · ${esc(it.topic)}` : ''}</button>${grow(TAG(x.id))}</div><p class="mtx">${esc(clip(MAIN_TEXT(it), 400))}</p>${why3(x)}</article>`;
+    }).join('')}</div></div>` : ''}
+    ${m.bot.length ? `<div class="mlv"><h3 class="mlab step">The verses behind it</h3><div class="mrow">${m.bot.map((x) => `<article class="mn v" data-v="${esc(x.key)}" data-lv="4" data-from="${esc(x.from.join('|'))}"
         data-up="${esc(x.up.join(' '))}" data-qup="${esc(x.qup.join(' '))}"${x.fromConcept ? ' data-link="1"' : ''}${x.named ? ' data-named="1"' : ''}>
-        <span class="mhead"><b class="mtag">${esc(x.key)}</b>${grow}</span><span class="mtx">${esc(verseText(x.key))}</span></div>`).join('')}</div>` : ''}
+        <div class="mhead"><button class="mtag">${esc(x.key)}</button>${grow(x.key)}</div><p class="mtx">${esc(verseText(x.key))}</p>${why4(x)}</article>`).join('')}</div></div>` : ''}
     </div>`;
+}
+
+// The + shows only on a card whose text is cut.
+function fitGrow() {
+  const cards = [...document.querySelectorAll('#cmap .mn:not(.open)')];
+  const cut = cards.map((n) => { const t = n.querySelector('.mtx'); return t.scrollHeight > t.clientHeight + 2; });
+  cards.forEach((n, i) => { n.querySelector('.mgrow').hidden = !cut[i]; });
 }
 
 function drawMap() {
   const box = $('cmap');
   if (!box) return;
   // redraw when the map's size settles (fonts arriving, the window or text size changing)
-  if (!box.ro) { box.ro = new ResizeObserver(() => requestAnimationFrame(drawMap)); box.ro.observe(box); }
+  if (!box.ro) { box.ro = new ResizeObserver(() => requestAnimationFrame(() => { fitGrow(); drawMap(); })); box.ro.observe(box); }
   const svg = box.querySelector('svg');
+  if (railed.matches) { svg.innerHTML = ''; drawMap.edges = []; return; } // a phone says it in words instead
   const o = box.getBoundingClientRect();
   svg.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`);
   const edges = []; // [upper element, lower element, 'w' word | 'c' link]
@@ -297,8 +371,7 @@ function lightPath(el) {
 }
 
 window.addEventListener('resize', () => requestAnimationFrame(drawMap));
-document.fonts?.ready.then(() => requestAnimationFrame(drawMap));
-document.fonts?.addEventListener('loadingdone', () => requestAnimationFrame(drawMap));
+document.fonts?.ready.then(() => requestAnimationFrame(() => { fitGrow(); drawMap(); }));
 
 function fit() {
   const t = $('ask-in');
@@ -308,67 +381,113 @@ function fit() {
 
 // ---------- Library ----------
 
+// Built once per tab, and a topic's doctrines only when it is opened: over a thousand cards
+// at once made the Library slow, and rebuilding it on Back lost the open topic and your place.
 function renderLib() {
-  for (const b of $('lib-tabs').children) b.classList.toggle('on', b.dataset.tab === libTab);
+  if (!P) { $('lib-body').innerHTML = '<div class="lines skel" aria-hidden="true"><span></span><span></span><span></span></div>'; return; }
+  if (renderLib.tab === libTab && renderLib.P === P) return;
+  renderLib.tab = libTab; renderLib.P = P;
+  for (const b of $('lib-tabs').children) {
+    const on = b.dataset.tab === libTab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  $('lib-body').setAttribute('aria-labelledby', `tab-${libTab}`);
   const all = Object.entries(P.items);
-  let html = '';
+  const head = (t, n) => `<h2 class="subhead">${t} <small>${n}</small></h2>`;
+  $('lib-body').innerHTML = unmarked(() => {
+    if (libTab === 'd') {
+      return all.filter(([, x]) => x.k === 't').map(([id, t]) => `<details class="topic" data-topic="${esc(id)}"><summary><span class="tname">${esc(t.text)}</span><span class="n">${t.l.length}</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></summary><div class="list"></div></details>`).join('');
+    }
+    if (libTab === 'r') {
+      return ['Shaped', 'Growing', 'Gathering'].map((s) => {
+        const list = all.filter(([, x]) => x.k === 'r' && x.state === s).sort((a, b) => a[1].n - b[1].n);
+        return list.length ? head(s, list.length) + list.map(([id]) => card(id)).join('') : '';
+      }).join('');
+    }
+    if (libTab === 'q') {
+      return ['open', 'carried'].map((k) => {
+        const list = all.filter(([, x]) => x.k === 'q' && x.kind === k);
+        return list.length ? head(k === 'open' ? 'Open in the book he is reading' : 'Carried from finished books', list.length) + list.map(([id]) => card(id)).join('') : '';
+      }).join('');
+    }
+    return all.filter(([, x]) => x.k === 'a').map(([id]) => card(id)).join('');
+  }) || '<div class="none"><h2>Nothing yet</h2><p>He has written none of these so far.</p></div>';
+}
+
+// The Library shows his words plain, without the question's highlights.
+function unmarked(f) {
   const saved = terms;
   terms = null;
-  if (libTab === 'd') {
-    html = all.filter(([, x]) => x.k === 't').map(([, t]) => `<details class="topic"><summary>${esc(t.text)}<span>${t.l.length}</span></summary>
-      <div class="list">${t.l.map(card).join('')}</div></details>`).join('');
-  } else if (libTab === 'r') {
-    const ord = ['Shaped', 'Growing', 'Gathering'];
-    html = ord.map((s) => {
-      const list = all.filter(([, x]) => x.k === 'r' && x.state === s).sort((a, b) => a[1].n - b[1].n);
-      return list.length ? `<div class="subhead">${s}</div>${list.map(([id]) => card(id)).join('')}` : '';
-    }).join('');
-  } else if (libTab === 'q') {
-    html = ['open', 'carried'].map((k) => {
-      const list = all.filter(([, x]) => x.k === 'q' && x.kind === k);
-      return `<div class="subhead">${k === 'open' ? 'Open in the book he is reading' : 'Carried from finished books'} · ${list.length}</div>`
-        + list.map(([id]) => card(id)).join('');
-    }).join('');
-  } else {
-    html = all.filter(([, x]) => x.k === 'a').map(([id]) => card(id)).join('') || '<p class="none">No answers yet.</p>';
-  }
-  $('lib-body').innerHTML = html;
-  terms = saved;
+  try { return f(); } finally { terms = saved; }
+}
+
+function fillTopic(det) {
+  const box = det.querySelector('.list');
+  if (!box.childElementCount) box.innerHTML = unmarked(() => P.items[det.dataset.topic].l.map(card).join(''));
+}
+
+function libTo(tab, focus) {
+  libTab = tab;
+  renderLib();
+  if (focus) $(`tab-${tab}`).focus();
+  window.scrollTo(0, 0);
 }
 
 // ---------- views ----------
 
+// Where you are. Back returns to the same place on the page, so the spot is kept per view.
+const here = { view: null, q: '' };
+const spots = new Map();
+const spot = () => (here.view === 'lib' ? 'lib' : `ask:${here.q}`);
+const leave = () => { if (here.view) spots.set(spot(), { y: window.scrollY, more: mapAt.more, tab: libTab }); };
+
 function show(view) {
+  here.view = view;
   for (const v of ['ask', 'lib', 'setup']) $(v).classList.toggle('hidden', v !== view);
   $('bar').classList.toggle('hidden', view === 'setup');
   $('lib-btn').classList.toggle('on', view === 'lib');
+  if (view === 'lib') $('lib-btn').setAttribute('aria-current', 'page'); else $('lib-btn').removeAttribute('aria-current');
   document.body.classList.toggle('on-ask', view === 'ask');
-  if (view === 'lib') renderLib();
+  if (view === 'lib') { document.title = 'Library · Berean'; renderLib(); }
+  if (view === 'setup') document.title = 'Connect · Berean';
+}
+
+function goLib(tab) {
+  leave();
+  closeSheets();
+  if (tab) libTab = tab;
+  const again = here.view === 'lib';
+  show('lib');
+  window.scrollTo(0, 0);
+  if (!again) history.pushState({ view: 'lib' }, '');
 }
 
 // ---------- detail sheet ----------
 
 function itemDetail(id) {
   const it = P.items[id];
-  const parts = [`<div class="kind">${KIND[it.k]}${it.k === 'q' ? ' · ' + esc(it.kind) : ''}${it.k === 'd' ? ' · ' + esc(it.topic) : ''}${it.k === 'r' ? ' · ' + esc(it.state) : ''}</div>`];
+  const parts = [];
   const versesOf = (keys) => keys.filter((k) => P.index.verses[k]).map((k) => {
     const [bsb, lf] = P.index.verses[k];
-    return `<div class="vfull"><a class="vr ref" data-v="${esc(k)}">${esc(k)}</a><p class="vt">${esc(lf || bsb)}</p></div>`;
+    return `<div class="vfull"><a class="vr ref" role="button" tabindex="0" data-v="${esc(k)}">${esc(k)}</a><p class="vt">${esc(lf || bsb)}</p></div>`;
   }).join('');
-  const links = (ids, head) => (ids.length ? `<h3>${head}</h3>${ids.map(card).join('')}` : '');
+  const links = (ids, head) => (ids.length ? `<h3>${head} <small>${ids.length}</small></h3>${ids.map(card).join('')}` : '');
   const back = (P.back.get(id) || []).filter((x) => !(it.l || []).includes(x));
 
   switch (it.k) {
     case 'd':
       parts.push(`<h2>D${it.n}. ${inline(it.text, it.b)}</h2>`);
       if (it.sure) parts.push(`<span class="sure">${esc(it.sure)}</span>`);
-      if (it.refs) parts.push(`<h3>Refs</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
+      if (it.refs) parts.push(`<h3>Verses</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
       parts.push(versesOf(it.v));
       if (it.notes) parts.push(`<h3>His notes</h3><div class="prose">${block(it.notes, it.b)}</div>`);
       break;
     case 'r':
       parts.push(`<h2>R${it.n}. ${inline(it.text, it.b)}</h2>`);
-      if (it.refs) parts.push(`<h3>Refs</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
+      if (it.refs) parts.push(`<h3>Verses</h3><div class="prose"><p>${inline(it.refs, it.b)}</p></div>`);
       parts.push(versesOf(it.v));
       if (it.notes) parts.push(`<h3>His notes</h3><div class="prose">${block(it.notes, it.b)}</div>`);
       break;
@@ -388,7 +507,7 @@ function itemDetail(id) {
       return parts.join('');
     default:
   }
-  parts.push(links((it.l || []), 'It names'));
+  parts.push(links((it.l || []).filter((x) => P.items[x]), 'It names'));
   parts.push(links(back.slice(0, 30), 'Named by'));
   return parts.join('');
 }
@@ -403,39 +522,77 @@ function verseDetail(keys) {
       ? `<div class="vfull"><p class="vt">${num}${esc(lf)}</p>${lf !== bsb ? `<p class="alt"><span class="tr">BSB</span>${esc(bsb)}</p>` : ''}</div>`
       : `<div class="vfull"><p class="vt">${num}${esc(bsb)}</p></div>`;
   }).join('');
-  const lfAny = keys.some((k) => (P.index.verses[k] || [])[1]);
   const by = [...new Set(keys.flatMap((k) => P.citedBy.get(k) || []))];
   const order = { d: 0, r: 1, a: 2, f: 3, q: 4 };
   by.sort((a, b) => order[P.items[a].k] - order[P.items[b].k]);
-  return `<div class="kind">Verse · ${lfAny ? 'Lightfoot' : 'BSB'}</div><h2>${esc(head)}</h2>${vs}
-    ${by.length ? `<h3>Cited in his notes · ${by.length}</h3>${by.slice(0, 40).map(card).join('')}` : ''}`;
+  return `<h2>${esc(head)}</h2><div class="passage">${vs}</div>
+    ${by.length ? `<h3>Cited in his notes <small>${by.length}</small></h3>${by.slice(0, 40).map(card).join('')}` : ''}`;
 }
 
+// The line at the top of the sheet: what kind of thing this is.
+function kindOf(what) {
+  if (!what.id) return `Verse · ${what.v.some((k) => (P.index.verses[k] || [])[1]) ? 'Lightfoot' : 'BSB'}`;
+  const it = P.items[what.id];
+  return KIND[it.k] + ({ q: ` · ${it.kind}`, d: ` · ${it.topic}`, r: ` · ${it.state}` }[it.k] || '');
+}
+
+const isOpen = (s) => !s.classList.contains('hidden') && !s.classList.contains('closing');
+
+function openSheet(s) {
+  if (!isOpen(s)) openSheet.from = document.activeElement; // focus goes back here on close
+  clearTimeout(s.closer);
+  s.classList.remove('hidden', 'closing');
+  $('scrim').classList.remove('hidden', 'closing');
+  clearTimeout($('scrim').closer);
+  guard();
+  s.focus({ preventScroll: true });
+}
+
+function hideSheet(s) {
+  if (s.classList.contains('hidden')) return;
+  clearTimeout(s.closer);
+  const done = () => { s.classList.add('hidden'); s.classList.remove('closing'); };
+  if (calm.matches || s.dataset.swiped) { delete s.dataset.swiped; done(); return; }
+  s.classList.add('closing');
+  s.closer = setTimeout(done, 170);
+}
+
+// While a sheet covers the page, the page behind it can't be scrolled, tapped or tabbed into.
+function guard() {
+  const over = !wide.matches && (isOpen($('detail')) || isOpen($('menu-sheet')));
+  document.body.classList.toggle('covered', over);
+  for (const x of ['bar', 'ask', 'lib', 'setup']) $(x).inert = over;
+  $('menu-btn').setAttribute('aria-expanded', String(isOpen($('menu-sheet'))));
+}
+wide.addEventListener('change', guard);
+
 function openDetail(what, push = true) {
-  const body = $('detail-body');
-  body.innerHTML = (stack.length ? '<div class="back-row"><button id="d-back">‹ Back</button></div>' : '')
-    + (what.id ? itemDetail(what.id) : verseDetail(what.v));
-  const wasOpen = !$('detail').classList.contains('hidden');
-  $('detail').classList.remove('hidden');
-  $('scrim').classList.remove('hidden');
+  if (what.id && !P.items[what.id]) { toast('That note is no longer in his index.'); return; }
+  const wasOpen = isOpen($('detail'));
+  $('detail-kind').textContent = kindOf(what);
+  $('d-back').classList.toggle('hidden', !stack.length);
+  $('detail-body').innerHTML = what.id ? itemDetail(what.id) : verseDetail(what.v);
   document.body.classList.add('panel');
   $('detail').scrollTop = 0;
+  openSheet($('detail'));
   if (push) history.pushState({ sheet: 'detail', what, depth: stack.length, under: wasOpen }, '');
 }
 
 function goDetail(what) {
-  if (!$('detail').classList.contains('hidden') && openDetail.cur) stack.push(openDetail.cur);
+  if (isOpen($('detail')) && openDetail.cur) stack.push(openDetail.cur);
   else stack = [];
   openDetail.cur = what;
   openDetail(what);
 }
 
 function closeSheets() {
-  for (const s of ['detail', 'menu-sheet']) $(s).classList.add('hidden');
-  $('scrim').classList.add('hidden');
+  const inside = document.activeElement?.closest?.('.sheet');
+  for (const s of ['detail', 'menu-sheet', 'scrim']) hideSheet($(s));
   document.body.classList.remove('panel');
   stack = [];
   openDetail.cur = null;
+  guard();
+  if (inside && openSheet.from?.isConnected) openSheet.from.focus({ preventScroll: true });
 }
 
 // ---------- menu, settings, sync ----------
@@ -454,17 +611,23 @@ function applyTheme(t) {
   const on = t === 'night' || (t === 'system' && darkQuery.matches);
   document.documentElement.classList.toggle('night', on);
   document.querySelectorAll('#theme-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
-  $('theme-color').content = on ? '#0B1626' : '#D9622B';
+  $('theme-color').content = on ? '#0F2238' : '#D9622B';
   // Day says "only light": a phone in dark mode may then not paint its own dark over it (Chrome's Auto Dark).
   $('color-scheme').content = on ? 'dark' : 'only light';
   try { localStorage.theme = t; } catch (e) { /* private mode */ }
 }
 darkQuery.addEventListener('change', () => { if (savedTheme() === 'system') applyTheme('system'); });
 
+// Text size scales the whole app, not only his notes. js/theme.js sets it before the first paint.
 async function applySize(i) {
   i = Math.max(0, Math.min(SIZES.length - 1, i));
-  document.documentElement.style.setProperty('--fs', `${1.08 * SIZES[i]}rem`);
+  document.documentElement.style.fontSize = `${SIZES[i] * 100}%`;
+  $('size-now').textContent = `${Math.round(SIZES[i] * 100)}%`;
+  $('size-down').disabled = i === 0;
+  $('size-up').disabled = i === SIZES.length - 1;
+  try { localStorage.bereanZoom = SIZES[i]; } catch (e) { /* private mode */ }
   await db.meta.set('size', i);
+  requestAnimationFrame(() => { fit(); fitGrow(); drawMap(); });
   return i;
 }
 
@@ -477,26 +640,49 @@ function showRelease() {
 }
 
 async function doSync(quiet) {
+  if (doSync.busy || !cfg) return;
+  doSync.busy = true;
   const row = $('menu-sync');
   row.classList.add('busy');
+  row.setAttribute('aria-busy', 'true');
+  doSync.at = Date.now();
   try {
     const changed = await sync(cfg);
     if (changed || !P) await load();
     if (!quiet) toast(changed ? 'Berean\'s notes updated.' : 'Already up to date.');
-    // A newer app? Reload into it.
-    const res = await fetch(`js/version.js?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text()).catch(() => '');
-    const m = res.match(/name:\s*'([^']+)'/);
-    if (m && m[1] !== RELEASE.name) {
-      const reg = await navigator.serviceWorker?.getRegistration();
-      await reg?.update();
-      location.reload();
-    }
   } catch (e) {
     if (!quiet) toast(e.message, 4000);
   } finally {
+    doSync.busy = false;
     row.classList.remove('busy');
+    row.removeAttribute('aria-busy');
     showRelease();
   }
+  checkApp(!quiet);
+}
+
+// A newer app: the service worker fetches it whole in the background and takes over (sw.js),
+// then the page reloads into it. Never in the middle of something: then it offers a button.
+async function checkApp(asked) {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (!reg) return;
+    if (asked) checkApp.asked = true;
+    await reg.update();
+    if (asked && !reg.installing && !reg.waiting) checkApp.asked = false;
+    else if (asked) toast('Getting the new version of the app…', 6000);
+  } catch (e) { checkApp.asked = false; /* offline: next time */ }
+}
+function watchApp() {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  let had = !!sw.controller; // the very first install is not an update
+  sw.addEventListener('controllerchange', () => {
+    if (!had) { had = true; return; }
+    const idle = here.view === 'ask' && !here.q && !$('ask-in').value && !document.querySelector('.sheet:not(.hidden)');
+    if (checkApp.asked || idle) location.reload();
+    else toast('A new version of the app is ready.', 0, { label: 'Open it', run: () => location.reload() });
+  });
 }
 
 async function load() {
@@ -504,6 +690,7 @@ async function load() {
   if (!idx) return false;
   P = prepare(idx);
   renderHome();
+  if (here.view === 'lib') renderLib();
   return true;
 }
 
@@ -512,19 +699,24 @@ async function connect() {
   const token = $('token-in').value.trim();
   const msg = $('setup-msg');
   msg.className = 'msg';
-  if (!token) { msg.textContent = 'A token is needed.'; msg.classList.add('err'); return; }
-  msg.textContent = 'Syncing…';
+  if (!token) { msg.textContent = 'A token is needed.'; msg.classList.add('err'); $('token-in').focus(); return; }
+  msg.textContent = 'Fetching his notes…';
+  $('connect-btn').disabled = true;
   try {
-    cfg = { repo, token };
-    await sync(cfg);
+    const next = { repo, token };
+    await sync(next);
+    cfg = next;
     await db.meta.set('cfg', cfg);
     await load();
     msg.textContent = '';
     show('ask');
+    history.replaceState({ view: 'ask', q: here.q }, '');
     showRelease();
   } catch (e) {
     msg.textContent = e.message;
     msg.classList.add('err');
+  } finally {
+    $('connect-btn').disabled = false;
   }
 }
 
@@ -540,39 +732,92 @@ function openSetup() {
 
 function wire() {
   $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); $('ask-in').blur(); runAsk($('ask-in').value); });
-  $('ask-in').addEventListener('focus', () => { if ($('ask-in').value.trim()) runAsk($('ask-in').value, false, true); });
   // Live: the results and the concept map follow the question as it is typed (Harold, 2026-12-10).
   let liveTimer;
   $('ask-in').addEventListener('input', () => {
     fit();
+    $('ask-clear').hidden = !$('ask-in').value;
     clearTimeout(liveTimer);
-    liveTimer = setTimeout(() => { if (P) runAsk($('ask-in').value, false, true); }, 220);
+    liveTimer = setTimeout(() => { if (P && $('ask-in').value.trim() !== here.q) runAsk($('ask-in').value, false, true); }, 220);
   });
   $('ask-in').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(liveTimer); $('ask-in').blur(); runAsk($('ask-in').value); }
   });
-  $('home-btn').addEventListener('click', () => {
-    closeSheets();
-    show('ask');
-    runAsk('', false);
-    history.pushState({ view: 'ask', q: '' }, '');
+  $('ask-clear').addEventListener('click', () => {
+    clearTimeout(liveTimer);
+    $('ask-in').value = '';
+    runAsk('', false, true);
     $('ask-in').focus();
   });
-  $('lib-btn').addEventListener('click', () => { closeSheets(); show('lib'); history.pushState({ view: 'lib' }, ''); });
+  $('home-btn').addEventListener('click', () => {
+    leave();
+    closeSheets();
+    const was = here.view === 'ask' && !here.q;
+    show('ask');
+    runAsk('', false);
+    window.scrollTo(0, 0);
+    if (!was) history.pushState({ view: 'ask', q: '' }, '');
+    if (matchMedia('(hover: hover)').matches) $('ask-in').focus(); // not on a phone: the keyboard would jump up
+  });
+  $('lib-btn').addEventListener('click', () => goLib());
   $('lib-tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (b) { libTab = b.dataset.tab; renderLib(); }
+    if (b) libTo(b.dataset.tab);
+  });
+  $('lib-tabs').addEventListener('keydown', (e) => {
+    const tabs = [...$('lib-tabs').children].map((b) => b.dataset.tab);
+    const i = tabs.indexOf(libTab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1 + tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    libTo(tabs[to % tabs.length], true);
+  });
+  // Fill a topic before it opens (the toggle event is the fallback, for find-in-page).
+  $('lib-body').addEventListener('click', (e) => { const s = e.target.closest('summary'); if (s) fillTopic(s.parentElement); });
+  $('lib-body').addEventListener('toggle', (e) => { if (e.target.open) fillTopic(e.target); }, true);
+  $('home').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-lib]');
+    if (s) { goLib(s.dataset.lib); return; }
+    const q = e.target.closest('[data-ask]');
+    if (q) { leave(); runAsk(q.dataset.ask); }
   });
   $('menu-btn').addEventListener('click', () => {
-    $('menu-sheet').classList.remove('hidden');
-    $('scrim').classList.remove('hidden');
-    history.pushState({ sheet: 'menu' }, '');
+    if (isOpen($('menu-sheet'))) { closeSheets(); history.back(); return; }
+    if (isOpen($('detail'))) { const n = stack.length + 1; closeSheets(); wire.then = () => openMenu(); history.go(-n); return; }
+    openMenu();
   });
-  $('scrim').addEventListener('click', () => history.back());
+  const openMenu = () => { openSheet($('menu-sheet')); history.pushState({ sheet: 'menu' }, ''); };
+  // On a wide screen the menu hangs from its button: a click anywhere else closes it.
+  document.addEventListener('pointerdown', (e) => {
+    if (wide.matches && isOpen($('menu-sheet')) && !e.target.closest('#menu-sheet, #menu-btn')) { closeSheets(); history.back(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (isOpen($('menu-sheet'))) { closeSheets(); history.back(); } else if (isOpen($('detail'))) $('detail-close').click();
+      return;
+    }
+    // Links inside his notes answer to Enter and Space, like any button.
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('a[role="button"]')) { e.preventDefault(); e.target.click(); return; }
+    // "/" jumps to the question from anywhere.
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && here.view === 'ask' && !e.target.matches('input, textarea')) { e.preventDefault(); $('ask-in').focus(); }
+    // Tab stays inside a sheet that covers the page.
+    if (e.key === 'Tab' && document.body.classList.contains('covered')) {
+      const box = isOpen($('menu-sheet')) ? $('menu-sheet') : $('detail');
+      const all = [...box.querySelectorAll('button:not([disabled]), a[tabindex]')].filter((x) => x.offsetParent);
+      const [a, z] = [all[0], all[all.length - 1]];
+      if (e.shiftKey && (document.activeElement === a || document.activeElement === box)) { e.preventDefault(); z?.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a?.focus(); }
+    }
+  });
+  $('scrim').addEventListener('click', () => {
+    if (stack.length) history.back(); // one step back inside the sheet
+    else if (isOpen($('detail')) || isOpen($('menu-sheet'))) { closeSheets(); history.back(); }
+  });
   // Swipe a sheet down to close it: the detail sheet closes whole (like its X), the menu steps back.
   swipeToClose($('detail'), () => $('detail-close').click());
-  swipeToClose($('menu-sheet'), () => history.back());
+  swipeToClose($('menu-sheet'), () => { if (isOpen($('menu-sheet'))) { closeSheets(); history.back(); } });
   $('detail-close').addEventListener('click', () => {
+    if (!isOpen($('detail'))) return; // a second tap while it slides away
     const depth = stack.length + 1;
     closeSheets();
     history.go(-depth);
@@ -584,12 +829,13 @@ function wire() {
   db.meta.get('size').then(async (i) => { size = await applySize(i ?? 1); });
   $('menu-sync').addEventListener('click', () => doSync(false));
   $('menu-settings').addEventListener('click', openSetup);
-  $('connect-btn').addEventListener('click', connect);
-  $('setup-cancel').addEventListener('click', () => show('ask'));
+  $('setup-form').addEventListener('submit', (e) => { e.preventDefault(); connect(); });
+  $('setup-cancel').addEventListener('click', () => { show('ask'); runAsk(here.q, false); });
 
   // Any link or card anywhere opens the detail sheet.
   document.addEventListener('click', (e) => {
-    if (e.target.id === 'd-back') { history.back(); return; }
+    if (e.target.closest('#d-back')) { history.back(); return; }
+    if (e.target.closest('[data-pick], [data-grow]')) return;
     const v = e.target.closest('[data-v]');
     if (v) { e.preventDefault(); e.stopPropagation(); goDetail({ v: v.dataset.v.split('|') }); return; }
     const l = e.target.closest('[data-id]');
@@ -603,10 +849,10 @@ function wire() {
       e.stopPropagation();
       const open = g.closest('.mn').classList.toggle('open');
       g.textContent = open ? '−' : '+';
-      g.setAttribute('aria-label', open ? 'Show less' : 'Show all of it');
+      g.setAttribute('aria-expanded', String(open));
       return;
     }
-    if (e.target.id === 'more-btn') {
+    if (e.target.closest('#more-btn')) {
       mapAt.more = !mapAt.more;
       $('more').hidden = !mapAt.more;
       e.target.textContent = e.target.textContent.replace(/^\w+/, mapAt.more ? 'Hide' : 'Show');
@@ -617,10 +863,9 @@ function wire() {
     if (!b) return;
     mapAt.pick = +b.dataset.pick;
     $('cmap-sec').innerHTML = mapHtml();
+    fitGrow();
     drawMap();
-  });
-  $('results').addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
+    $('cmap').querySelector('.mcon')?.focus({ preventScroll: true });
   });
   if (matchMedia('(hover: hover)').matches) {
     let lit = null;
@@ -642,8 +887,24 @@ function wire() {
       return;
     }
     closeSheets();
-    if (s.view === 'lib') show('lib');
-    else { show('ask'); runAsk(s.q || '', false); }
+    if (s.sheet === 'menu') { openSheet($('menu-sheet')); return; }
+    const view = s.view || 'ask';
+    const q = s.q || '';
+    // Only a sheet closed: the page behind it stays exactly as it was.
+    if (view !== here.view || (view === 'ask' && q !== here.q)) {
+      leave();
+      const at = spots.get(view === 'lib' ? 'lib' : `ask:${q}`) || { y: 0 };
+      if (view === 'lib' && at.tab) libTab = at.tab;
+      show(view);
+      if (view === 'ask') {
+        runAsk(q, false);
+        if ($('more') && $('more').hidden === !!at.more) $('more-btn').click(); // open or shut, as you left it
+      }
+      window.scrollTo(0, at.y);
+    }
+    const then = wire.then;
+    wire.then = null;
+    if (then) then();
   });
 }
 
@@ -661,6 +922,7 @@ function quickReturn() {
   };
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
+    document.body.classList.toggle('stuck', y > 90); // past the sky: the bar gets its stripes
     const dy = y - lastY;
     if (Math.abs(dy) < 6) return;
     lastY = y;
@@ -682,18 +944,35 @@ function quickReturn() {
 // ---------- start ----------
 
 async function start() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) { watchApp(); navigator.serviceWorker.register('sw.js').catch(() => {}); }
+  history.scrollRestoration = 'manual'; // Back restores the place itself (popstate, above)
   applyTheme(savedTheme());
   wire();
   quickReturn();
   showRelease();
-  cfg = await db.meta.get('cfg');
-  const have = await load();
-  if (!cfg || !have) { openSetup(); return; }
-  show('ask');
-  history.replaceState({ view: 'ask', q: '' }, '');
+  try {
+    cfg = await db.meta.get('cfg');
+    if (cfg) { // the page first, his notes a moment later
+      show('ask');
+      history.replaceState({ view: 'ask', q: '' }, '');
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    }
+    if (!cfg || !(await load())) { openSetup(); return; }
+  } catch (e) {
+    openSetup();
+    $('setup-msg').textContent = 'This browser could not open its storage. A private window can cause that.';
+    $('setup-msg').classList.add('err');
+    return;
+  }
+  if ($('ask-in').value.trim()) runAsk($('ask-in').value, false, true); // typed while it was opening
   showRelease();
   doSync(true);
+  // Left open in the background: look for news when you come back to it.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - (doSync.at || 0) > 30 * 60e3) doSync(true);
+  });
+  // An installed app asks the browser not to clear his notes when space runs low.
+  if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {});
 }
 
 start();

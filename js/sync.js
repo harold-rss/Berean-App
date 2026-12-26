@@ -16,6 +16,8 @@ function api(path, { token, apiBase }) {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
     },
+  }).catch(() => {
+    throw new Error('No connection to GitHub. The notes saved on this device still work.');
   }).then(async (res) => {
     if (res.ok) return res.json();
     const err = new Error(

@@ -46,6 +46,7 @@ the whole cluster shows, not single hits.
 
 - **V1 (now):** ask, the concept map (your words, the concept he can answer, what ties to it, the verses), answer pool, library (doctrines by topic, reasoning, questions,
   answers), verse and item sheets, day and night Scroll & Sky, offline.
+  **Polished 2026-12-26:** new home, a phone layout for the map, accessibility, own fonts, instant opening.
 - **V2: wording misses.** Word matching misses a question worded far from his notes
   ("murder" against "killer"). First try code: stems, his own word pairs, the Hebrew and
   Greek words behind the English (the library's word files). Only if that falls short:

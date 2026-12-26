@@ -57,6 +57,7 @@ export function swipeToClose(sheet, close, { wide = 1000 } = {}) {
     if (dy > Math.min(160, h * 0.33) || (v > 0.55 && dy > 24)) {
       sheet.style.transform = `translateY(${h + 40}px)`;
       setTimeout(() => {
+        sheet.dataset.swiped = '1'; // it has already slid away: no closing movement on top
         close();
         sheet.style.transition = '';
         sheet.style.transform = '';

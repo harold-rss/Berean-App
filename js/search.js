@@ -220,9 +220,22 @@ export function prepare(index) {
 
 const KIND_CAP = { d: 8, a: 4, f: 8, r: 4, q: 6, t: 3 };
 
+// Notes called by their label: D12, R4, 2 Kgs Q19.
+export function labels(P, question) {
+  const ids = [...question.matchAll(/\b([DR])(\d+)\b/gi)].map((m) => m[1].toUpperCase() + m[2]);
+  for (const m of question.matchAll(/\b(?:(\d?\s?[A-Za-z]+)\s)?Q(\d+)\b/g)) {
+    const b = m[1] && P.refs.lookup(m[1]);
+    if (b) ids.push(`${P.refs.abbr.get(b)} Q${m[2]}`);
+  }
+  return [...new Set(ids)].filter((id) => P.items[id]);
+}
+
 export function ask(P, question) {
   const cue = cueOf(question);
-  const q = new Set(words(question.replace(CUE, ' ')).map(stem));
+  // the book in "Gen 1:4" or "Exod Q2" is part of the pointer, not a word to look for
+  const said = P.refs.scan(question, null).filter((p) => typeof p === 'string').join(' ')
+    .replace(/\b(?:(\d?\s?[A-Za-z]+)\s)?Q\d+\b/g, (m, b) => (b && P.refs.lookup(b) ? ' ' : m));
+  const q = new Set(words(said.replace(CUE, ' ')).map(stem));
   // related words count too, a little less, and are credited to the word you typed
   const alias = new Map(); // related stem -> your stem
   for (const w of q) for (const x of P.rel.get(w) || []) if (!q.has(x) && !alias.has(x)) alias.set(x, w);
@@ -253,11 +266,7 @@ export function ask(P, question) {
       for (const id of P.citedBy.get(k) || []) bump(id, strong);
     }
   }
-  for (const m of question.matchAll(/\b([DR])(\d+)\b/g)) if (P.items[m[1] + m[2]]) bump(m[1] + m[2], strong * 3);
-  for (const m of question.matchAll(/\b(?:(\d?\s?[A-Za-z]+)\s)?Q(\d+)\b/g)) {
-    const b = m[1] && P.refs.lookup(m[1]);
-    if (b && P.items[`${P.refs.abbr.get(b)} Q${m[2]}`]) bump(`${P.refs.abbr.get(b)} Q${m[2]}`, strong * 3);
-  }
+  for (const id of labels(P, question)) bump(id, strong * 3);
 
   // Constellation: the strongest items pass part of their light along their links.
   const top = [...score.entries()].filter(([id]) => !id.startsWith('v:'))
@@ -324,6 +333,8 @@ export function refKeys(P, question) {
 }
 
 export function concepts(P, r, question, n = 3) {
+  const called = labels(P, question);
+  if (called.length) { const out = called.slice(0, n); out.called = true; return out; }
   const named = new Set(refKeys(P, question));
   const cand = [];
   for (const [id, s] of r.score) {
@@ -360,7 +371,7 @@ export function concepts(P, r, question, n = 3) {
 // The concept as the map shows it: for one of his questions, the question itself (the
 // label before it is often one word, "(carried)"); cut to about 32 words around your words.
 function conceptText(it, r) {
-  let t = questionOf(it);
+  let t = questionOf(it) || it.text;
   if (it.k === 'q') {
     const rest = it.text.replace(/^\([^)]*(?:\([^)]*\)[^)]*)*\)[.*\s]*/, '');
     const m = rest.match(/^[^?]{0,400}\?/);
@@ -430,7 +441,7 @@ export function conceptMap(P, r, question, pick = 0) {
       ? cueSplit(p).flatMap((x, i) => (i % 2 ? [{ t: x, s: null, cue: r.cue }]
         : tokens(x).map((t) => ({ ...t, hit: !!t.s && reach.has(t.s) }))))
       : [{ t: p.text, s: null, ref: p.keys, hit: p.keys.some((k) => keys.includes(k)) }])),
-    cands, meaning: !!cands.meaning, pick: cid ? cands.indexOf(cid) : 0, nearest: !!c && !(r.shared.get(cid)?.size >= Math.min(2, qs.size)) && c.k !== 't',
+    cands, called: !!cands.called, meaning: !!cands.meaning, pick: cid ? cands.indexOf(cid) : 0, nearest: !!c && !(r.shared.get(cid)?.size >= Math.min(2, qs.size)) && c.k !== 't',
     concept: c && { id: cid, named: named.some((k) => [...(c.v || []), ...(c.nv || [])].includes(k)), toks: ctoks.map((t) => ({ ...t, hit: !!t.s && !!toQ(t.s), q: t.s && toQ(t.s), down: !!t.s && below.has(t.s) })) },
     mid, bot,
   };
