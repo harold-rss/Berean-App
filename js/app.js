@@ -286,7 +286,7 @@ function mapHtml() {
   return `<h2>How your words connect</h2>
     <div class="cmap" id="cmap"><svg class="mlines" aria-hidden="true"></svg>
     <div class="mlv mq"><h3 class="mlab">You asked</h3><p>${line(m.q, 1)}</p></div>
-    ${c ? `<div class="mlv mc"><div class="mtop"><h3 class="mlab">${m.meaning ? 'Close in meaning' : m.nearest ? 'Nearest concept' : 'He can answer this'}</h3>${swap}</div>
+    ${c ? `<div class="mlv mc"><div class="mtop"><h3 class="mlab">${m.called ? 'You named this' : m.meaning ? 'Close in meaning' : m.nearest ? 'Nearest concept' : 'He can answer this'}</h3>${swap}</div>
       <button class="mcon k-${P.items[c.id].k}" data-id="${esc(c.id)}" data-lv="2"${c.named ? ' data-named="1"' : ''}><b class="mtag">${esc(TAG(c.id))}</b> ${line(c.toks, 2)}</button></div>`
       : '<div class="mlv mc"><p class="mlab">No concept he has answered uses these words yet</p></div>'}
     ${m.mid.length ? `<div class="mlv"><h3 class="mlab step">Tied to it</h3><div class="mrow">${m.mid.map((x) => {
@@ -809,11 +809,15 @@ function wire() {
       else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a?.focus(); }
     }
   });
-  $('scrim').addEventListener('click', () => history.back());
+  $('scrim').addEventListener('click', () => {
+    if (stack.length) history.back(); // one step back inside the sheet
+    else if (isOpen($('detail')) || isOpen($('menu-sheet'))) { closeSheets(); history.back(); }
+  });
   // Swipe a sheet down to close it: the detail sheet closes whole (like its X), the menu steps back.
   swipeToClose($('detail'), () => $('detail-close').click());
-  swipeToClose($('menu-sheet'), () => { closeSheets(); history.back(); });
+  swipeToClose($('menu-sheet'), () => { if (isOpen($('menu-sheet'))) { closeSheets(); history.back(); } });
   $('detail-close').addEventListener('click', () => {
+    if (!isOpen($('detail'))) return; // a second tap while it slides away
     const depth = stack.length + 1;
     closeSheets();
     history.go(-depth);

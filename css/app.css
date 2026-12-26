@@ -89,7 +89,7 @@ small { font: 700 var(--t-xs)/1.5 var(--body); }
 @keyframes twinkle { 0%, 100% { transform: none; } 50% { transform: rotate(45deg) scale(1.15); } }
 .icon-btn { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-width: 44px; height: 44px; border-radius: 22px; transition: background var(--fast); }
 .icon-btn svg { width: 23px; height: 23px; }
-.icon-btn .lbl { display: none; font-weight: 700; }
+.icon-btn .lbl { display: none; font-size: 1.17rem; font-weight: 700; }
 .icon-btn.on, .icon-btn:active { background: var(--navy); }
 html.night .icon-btn.on, html.night .icon-btn:active { background: var(--burnt); }
 /* outside the Ask page, and once the sky has scrolled away, the bar ends in the stripes */
