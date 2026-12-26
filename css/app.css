@@ -250,7 +250,7 @@ html.night .chip.c3 { background: var(--cream); color: var(--navy); }
 .cmap.enter .mlines { animation-delay: .32s; }
 
 .mlv { position: relative; text-align: center; }
-.mlab { display: inline-block; padding: 0 var(--s2); background: var(--bg); font: 700 var(--t-xs)/1.8 var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--soft); }
+.mlab { display: inline-block; padding: 0 var(--s2); font: 700 var(--t-xs)/1.8 var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--soft); }
 .mq p { font: 500 1.2rem/1.75 var(--display); color: var(--soft); }
 .mt { display: inline-block; padding: 0 2px; border-radius: var(--r1); line-height: 1.45; transition: opacity var(--fast); }
 .mq .mt.hit { margin: 0 2px; padding: 0 8px; border: var(--stroke) solid var(--edge); background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 2px 2px 0 var(--drop); }
@@ -288,6 +288,7 @@ html.night .chip.c3 { background: var(--cream); color: var(--navy); }
   .mlv + .mlv { margin-top: 36px; }
   .step, .mwhy { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } /* the lines say it; read out only */
   .mtop { margin-bottom: var(--s1); }
+  .mlab { --h: var(--bg); text-shadow: 3px 0 var(--h), -3px 0 var(--h), 0 3px var(--h), 0 -3px var(--h), 2px 2px var(--h), -2px 2px var(--h), 2px -2px var(--h), -2px -2px var(--h); } /* a line passing behind a label stops at its letters */
 }
 
 /* the phone: one line down the page, a stop at each level */
