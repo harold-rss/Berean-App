@@ -57,6 +57,7 @@ for (const s of specs) {
       else if (k === 'focus') { d.querySelector(v).focus(); }
       else if (k === 'get') { const [c, a] = v.split('@'); log(`  ${v} = ${[...d.querySelectorAll(c)].slice(0, 4).map((e) => (a ? (a === 'h' ? Math.round(e.getBoundingClientRect().height) : a === 'top' ? Math.round(e.getBoundingClientRect().top) : e.getAttribute(a)) : e.textContent.trim().slice(0, 80))).join(' / ')}`); }
       else if (k === 'count') log(`  ${v} x${d.querySelectorAll(v).length}`);
+      else if (k === 'state') log(`  state ${JSON.stringify(W.history.state)} box=${d.getElementById('ask-in').value} title=${d.title} y=${Math.round(W.scrollY)} focus=${d.activeElement.id || d.activeElement.className || d.activeElement.tagName}`);
       else if (k === 'back') { W.history.back(); await sleep(400); }
       else if (k === 'wait') await sleep(+v);
     } catch (e) { log('STEP FAILED ' + st + ' ' + e.message); }

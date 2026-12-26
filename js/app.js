@@ -43,7 +43,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)'); // the phone's "rem
 const wide = matchMedia('(min-width: 1000px)');              // details open beside the page, not over it
 const railed = matchMedia('(max-width: 700px)');             // the concept map runs down one line
 const say = (msg) => { $('live').textContent = msg; };       // read out by a screen reader
-const num = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' '); // 2 935
+const num = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0'); // 2 935, never split over two lines
 
 const KIND = { d: 'Doctrine', r: 'Reasoning', q: 'Question', a: 'Answer', f: 'Finding', t: 'Topic' };
 
@@ -145,7 +145,7 @@ function card(id) {
   const open = `class="card k-${it.k}" data-id="${esc(id)}"`;
   const tag = (t) => `<button class="id" aria-label="Open ${esc(t)}">${esc(t)}</button>`;
   switch (it.k) {
-    case 'd': return `<article ${open}><div class="meta">${tag(`D${it.n}`)}<span>${esc(it.topic)}</span>${it.sure ? `<span class="sure">${esc(it.sure)}</span>` : ''}</div>
+    case 'd': return `<article ${open}><div class="meta">${tag(`D${it.n}`)}<span class="tp">${esc(it.topic)}</span>${it.sure ? `<span class="sure">${esc(it.sure)}</span>` : ''}</div>
       <div class="body">${inline(it.text, it.b)}</div>${it.refs ? `<div class="refs">${inline(it.refs, it.b)}</div>` : ''}${vlist(it.v)}</article>`;
     case 'r': return `<article ${open}><div class="meta">${tag(`R${it.n}`)}<span>${esc(it.state)}</span></div>
       <div class="body">${inline(it.text, it.b)}</div></article>`;
@@ -231,7 +231,7 @@ function runAsk(q, push = true, live = false) {
   if (more) html += hasMap
     ? `<button class="more-btn" id="more-btn" aria-expanded="${mapAt.more}">${mapAt.more ? 'Hide' : 'Show'} all ${n} results</button><div id="more"${mapAt.more ? '' : ' hidden'}>${more}</div>`
     : more;
-  $('results').innerHTML = more || hasMap ? html : `<div class="none"><h2>Nothing yet</h2>
+  $('results').innerHTML = more || hasMap ? html : `<div class="none"><h2>No match</h2>
     <p>No note of his shares words with that. Try other words, a verse like Gen 1:27, or a doctrine number like D12.</p></div>`;
   say(n ? `${n} results` : 'Nothing found');
   keep(q, push, live);

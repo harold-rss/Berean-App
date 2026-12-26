@@ -134,7 +134,7 @@ html.night .ask-form.qr { box-shadow: 5px 5px 0 var(--orange); }
 @keyframes qr-in { from { transform: translateY(-24px); opacity: 0; } }
 
 /* ============ 6 home ============ */
-.home { animation: appear var(--move) ease-out; }
+.home { container-type: inline-size; animation: appear var(--move) ease-out; }
 @keyframes appear { from { opacity: 0; } }
 /* What he holds, in four doors to the Library */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 52px; border: var(--stroke) solid var(--edge); border-radius: var(--r2);
@@ -146,6 +146,11 @@ html.night .stats { box-shadow: 5px 5px 0 var(--drop); }
 .stat span { font-size: var(--t-xs); font-weight: 700; color: var(--soft); }
 .stat:active { background: var(--tint); }
 .stat:focus-visible { outline-offset: -5px; border-radius: 14px; }
+@container (max-width: 19.9rem) { /* a small phone or large text: two by two */
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n+3) { border-top: var(--stroke) solid var(--edge); }
+}
 .count { margin: 14px var(--s1) 0; font-size: var(--t-s); color: var(--soft); }
 
 .tries { display: grid; gap: var(--s3); }
@@ -312,7 +317,7 @@ html.night .chip.c3 { background: var(--cream); color: var(--navy); }
 }
 
 /* ============ 10 library ============ */
-.tabs { display: flex; gap: 6px; margin: 0 0 var(--s4); padding: 6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s4); padding: 6px; }
 #lib > .qr-slot { margin: 0 -6px; }
 .tabs button { flex: 1 1 auto; min-height: 44px; padding: 4px 6px; border: var(--stroke) solid var(--edge); border-radius: 22px; background: var(--card);
   font-size: clamp(.8rem, 3.6vw, .95rem); font-weight: 700; box-shadow: 3px 3px 0 var(--drop); transition: transform var(--fast), box-shadow var(--fast); }
@@ -326,6 +331,7 @@ html.night .chip.c3 { background: var(--cream); color: var(--navy); }
 .chev { flex: none; width: 20px; height: 20px; color: var(--soft); transition: transform var(--move) var(--ease); }
 .topic[open] > summary { color: var(--head); }
 .topic[open] > summary .chev { transform: rotate(180deg); }
+.topic .list .tp { display: none; } /* the heading says it */
 .topic .list { padding: 6px 5px 8px 0; animation: appear var(--move) ease-out; }
 html.night .topic:not([open]) > summary .tname, html.night .group > .count { text-shadow: var(--head-shadow); }
 .subhead { display: flex; align-items: center; gap: 10px; margin: var(--s5) var(--s1) var(--s3); font: 400 var(--t-h2)/1.2 var(--disco); color: var(--head); }
@@ -369,12 +375,13 @@ html.night .topic:not([open]) > summary .tname, html.night .group > .count { tex
 .tr { margin-right: 7px; font: 700 .75rem/1 var(--body); color: var(--accent-ink); }
 
 .sheet.menu { padding-top: 1px; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 60px; text-align: left; font-weight: 700; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); width: 100%; min-height: 60px; padding: 8px 0; text-align: left; font-weight: 700; }
 .row + .row { border-top: 2px solid var(--line); }
 .row .chev { color: var(--soft); }
 .update > svg { flex: none; width: 21px; height: 21px; color: var(--soft); }
 .update.busy > svg { animation: spin 1s linear infinite; color: var(--accent-ink); }
 @keyframes spin { to { transform: rotate(360deg); } }
+.row.link { flex-wrap: nowrap; }
 .update > span:nth-of-type(1) { flex: 1; }
 .upd { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; font-size: .82rem; line-height: 1.35; font-weight: 400; color: var(--soft); }
 .upd b { color: var(--accent-ink); }
@@ -388,8 +395,7 @@ html.night .topic:not([open]) > summary .tname, html.night .group > .count { tex
 
 /* ============ 12 connect ============ */
 .setup .sky { padding-top: calc(env(safe-area-inset-top, 0px) + 40px); }
-.setup .sky .sky-line { margin-bottom: var(--s2); }
-.setup .sky p { margin: 0 var(--s1); max-width: 34em; }
+.setup .sky .sky-line { margin-bottom: 0; }
 .setup-form { margin-top: 56px; }
 .setup label { display: block; margin: var(--s4) 0 6px; font-weight: 700; }
 .setup input { display: block; width: 100%; min-height: 50px; padding: 10px 14px; border: var(--stroke) solid var(--edge); border-radius: 14px; background: var(--card); }
