@@ -170,7 +170,7 @@ function verseChip(key) {
 function renderHome() {
   const all = Object.entries(P.items);
   const n = (k) => all.filter(([, x]) => x.k === k).length;
-  const stat = (k, one, many) => { const c = n(k); return `<button class="stat" data-lib="${k}"><b>${num(c)}</b><span>${c === 1 ? one : many}</span></button>`; };
+  const stat = (k, one, many) => { const c = n(k); return `<button class="stat" data-lib="${k}"><b>${num(c).replace(/\u00a0/g, ' ')}</b><span>${c === 1 ? one : many}</span></button>`; };
   // A few questions he has answered, to start from; a different three each day.
   const asked = all.filter(([, x]) => x.k === 'a' && x.asked).map(([, x]) => x.asked.trim());
   const day = Math.floor(Date.now() / 864e5) * 3;
@@ -894,7 +894,7 @@ function wire() {
       show(view);
       if (view === 'ask') {
         runAsk(q, false);
-        if (at.more && $('more')) $('more-btn').click();
+        if ($('more') && $('more').hidden === !!at.more) $('more-btn').click(); // open or shut, as you left it
       }
       window.scrollTo(0, at.y);
     }

@@ -58,6 +58,9 @@ for (const s of specs) {
       else if (k === 'get') { const [c, a] = v.split('@'); log(`  ${v} = ${[...d.querySelectorAll(c)].slice(0, 4).map((e) => (a ? (a === 'h' ? Math.round(e.getBoundingClientRect().height) : a === 'top' ? Math.round(e.getBoundingClientRect().top) : e.getAttribute(a)) : e.textContent.trim().slice(0, 80))).join(' / ')}`); }
       else if (k === 'count') log(`  ${v} x${d.querySelectorAll(v).length}`);
       else if (k === 'state') log(`  state ${JSON.stringify(W.history.state)} box=${d.getElementById('ask-in').value} title=${d.title} y=${Math.round(W.scrollY)} focus=${d.activeElement.id || d.activeElement.className || d.activeElement.tagName}`);
+      else if (k === 'swipe') { const [c, dy] = v.split('@'); const e = d.querySelector(c), b = e.getBoundingClientRect(); const T = (y) => new W.Touch({ identifier: 1, target: e, clientX: 150, clientY: b.top + 60 + y });
+        const ev = (t, y) => e.dispatchEvent(new W.TouchEvent(t, { bubbles: true, cancelable: true, touches: t === 'touchend' ? [] : [T(y)], changedTouches: [T(y)] }));
+        ev('touchstart', 0); for (let y = 10; y <= +dy; y += 20) { ev('touchmove', y); await sleep(16); } ev('touchend', +dy); await sleep(500); }
       else if (k === 'back') { W.history.back(); await sleep(400); }
       else if (k === 'wait') await sleep(+v);
     } catch (e) { log('STEP FAILED ' + st + ' ' + e.message); }
