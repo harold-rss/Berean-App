@@ -285,7 +285,7 @@ html.night .chip.c3 { background: var(--cream); color: var(--navy); }
 .mn.v .mtx { font-family: var(--display); font-size: .95rem; }
 
 @media (min-width: 701px) {
-  .mlv + .mlv { margin-top: 44px; }
+  .mlv + .mlv { margin-top: 36px; }
   .step, .mwhy { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } /* the lines say it; read out only */
   .mtop { margin-bottom: var(--s1); }
 }
@@ -431,6 +431,9 @@ html.night .topic:not([open]) > summary .tname, html.night .group > .count { tex
   .icon-btn { padding: 0 14px; }
   .icon-btn .lbl { display: inline; }
   .sky { border-radius: 0; }
+  /* all four levels of the map fit one PC screen (Harold, 2026-12-11), a laptop's too */
+  body.asked .sky { padding-top: calc(var(--top) + 6px); padding-bottom: 18px; }
+  body.asked .results { margin-top: 44px; }
   .stat { padding: 16px 4px 13px; }
   .stat b { font-size: 1.9rem; }
   .stat span { font-size: var(--t-s); }
